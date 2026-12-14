@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="View event details, explore ticket options and book your place on EventHub.">
+
+    <title>Event Details | EventHub</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+    <!-- Shared Header -->
+    <div id="siteHeader"></div>
+
+    <main class="event-details-page">
+
+        <!-- Back Navigation -->
+        <section class="event-details-navigation">
+            <div class="container">
+                <a href="/events.html" class="back-link">
+                    &larr; Back to Explore Events
+                </a>
+            </div>
+        </section>
+
+        <!-- Loading State -->
+        <section id="eventDetailsLoading" class="events-loading">
+            <div class="loading-spinner"></div>
+            <p>Loading event details...</p>
+        </section>
+
+        <!-- Error State -->
+        <section id="eventDetailsError" class="events-error" hidden>
+            <div class="container">
+                <h2>Unable to load this event</h2>
+                <p id="eventDetailsErrorMessage">
+                    Something went wrong while loading the event.
+                </p>
+                <a href="/events.html" class="btn btn-primary">
+                    Explore Other Events
+                </a>
+            </div>
+        </section>
+
+        <!-- Event Content -->
+        <div id="eventDetailsContent" hidden>
+
+            <!-- Event Banner -->
+            <section class="event-details-banner-section">
+                <div class="container">
+                    <div class="event-details-banner">
+                        <img
+                            id="eventBanner"
+                            src="/assets/images/event-placeholder.jpg"
+                            alt="Event banner"
+                        >
+                    </div>
+                </div>
+            </section>
+
+            <!-- Event Information -->
+            <section class="event-details-main">
+                <div class="container">
+
+                    <div class="event-details-layout">
+
+                        <!-- Main Event Information -->
+                        <div class="event-details-information">
+
+                            <div class="event-details-heading">
+                                <span id="eventStatus" class="event-status"></span>
+
+                                <h1 id="eventTitle">Event Title</h1>
+
+                                <p id="eventShortDescription"></p>
+                            </div>
+
+                            <div class="event-information-grid">
+
+                                <div class="event-information-item">
+                                    <span class="event-information-icon">&#128197;</span>
+                                    <div>
+                                        <h3>Date</h3>
+                                        <p id="eventDate">Loading...</p>
+                                    </div>
+                                </div>
+
+                                <div class="event-information-item">
+                                    <span class="event-information-icon">&#128336;</span>
+                                    <div>
+                                        <h3>Time</h3>
+                                        <p id="eventTime">Loading...</p>
+                                    </div>
+                                </div>
+
+                                <div class="event-information-item">
+                                    <span class="event-information-icon">&#128205;</span>
+                                    <div>
+                                        <h3>Location</h3>
+                                        <p id="eventLocation">Loading...</p>
+                                    </div>
+                                </div>
+
+                                <div class="event-information-item">
+                                    <span class="event-information-icon">&#127915;</span>
+                                    <div>
+                                        <h3>Event Format</h3>
+                                        <p id="eventType">Loading...</p>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <!-- Full Description -->
+                            <div class="event-description-section">
+                                <h2>About This Event</h2>
+                                <div id="eventDescription"></div>
+                            </div>
+
+                            <!-- Additional Event Information -->
+                            <div id="eventAdditionalInformation"
+                                 class="event-additional-information"
+                                 hidden>
+                            </div>
+
+                        </div>
+
+                        <!-- Ticket Selection -->
+                        <aside class="event-ticket-panel">
+
+                            <div class="event-ticket-panel-header">
+                                <h2>Get Your Tickets</h2>
+                                <p>Select a ticket option to attend this event.</p>
+                            </div>
+
+                            <div id="ticketTiers" class="ticket-tiers">
+                                <!-- Ticket options will be loaded here -->
+                            </div>
+
+                            <div id="ticketSelectionMessage"
+                                 class="ticket-selection-message"
+                                 aria-live="polite">
+                            </div>
+
+                            <button
+                                type="button"
+                                id="continueToBooking"
+                                class="btn btn-primary btn-block"
+                                disabled
+                            >
+                                Continue to Booking
+                            </button>
+
+                            <p class="ticket-panel-note">
+                                Secure your place by completing your booking.
+                            </p>
+
+                        </aside>
+
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Shared Footer -->
+    <div id="siteFooter"></div>
+
+    <script type="module" src="/js/components.js"></script>
+    <script type="module" src="/js/pages/event-details.js"></script>
+
+</body>
+</html>

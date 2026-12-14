@@ -1,0 +1,251 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Discover and explore upcoming events on EventHub. Find conferences, concerts, workshops and more.">
+
+    <title>Explore Events | EventHub</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+
+    <!-- ================= HEADER ================= -->
+    <div id="siteHeader"></div>
+
+
+    <main>
+
+        <!-- ================= PAGE HERO ================= -->
+        <section class="page-hero">
+            <div class="container">
+
+                <div class="page-hero-content">
+                    <span class="section-eyebrow">DISCOVER EXPERIENCES</span>
+
+                    <h1>Find Your Next <span>Experience</span></h1>
+
+                    <p>
+                        Discover exciting events, connect with people
+                        and create unforgettable memories.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- ================= EVENTS SECTION ================= -->
+        <section class="events-section">
+            <div class="container">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="section-eyebrow">EXPLORE EVENTHUB</span>
+                        <h2>All Events</h2>
+                        <p>Find the perfect event for your next experience.</p>
+                    </div>
+
+                    <span class="events-count" id="eventsCount">
+                        Loading events...
+                    </span>
+                </div>
+
+
+                <!-- SEARCH AND FILTERS -->
+                <div class="event-filters-wrapper">
+
+                    <form id="eventSearchForm" class="event-search-form">
+
+                        <div class="form-group event-search-field">
+                            <label for="eventSearch">Search events</label>
+
+                            <input
+                                type="search"
+                                id="eventSearch"
+                                name="search"
+                                placeholder="Search by event name..."
+                                autocomplete="off">
+                        </div>
+
+
+                        <div class="form-group">
+                            <label for="eventCity">City</label>
+
+                            <input
+                                type="text"
+                                id="eventCity"
+                                name="city"
+                                placeholder="Enter city">
+                        </div>
+
+
+                        <div class="form-group">
+                            <label for="eventType">Event format</label>
+
+                            <select id="eventType" name="eventType">
+                                <option value="all">All formats</option>
+                                <option value="physical">Physical</option>
+                                <option value="virtual">Virtual</option>
+                                <option value="hybrid">Hybrid</option>
+                            </select>
+                        </div>
+
+
+                        <div class="form-group">
+                            <label for="eventSort">Sort by</label>
+
+                            <select id="eventSort" name="sort">
+                                <option value="date-asc">Upcoming first</option>
+                                <option value="date-desc">Latest date</option>
+                                <option value="title-asc">Event name (A-Z)</option>
+                                <option value="title-desc">Event name (Z-A)</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Search Events
+                        </button>
+
+                    </form>
+
+                    <button
+                        type="button"
+                        class="clear-filters"
+                        id="clearEventFilters">
+                        Clear filters
+                    </button>
+
+                </div>
+
+
+                <!-- QUICK FILTERS -->
+                <div class="event-quick-filters">
+                    <span>Quick filters:</span>
+
+                    <button type="button" class="filter-chip active" data-filter="all">
+                        All Events
+                    </button>
+
+                    <button type="button" class="filter-chip" data-filter="physical">
+                        Physical
+                    </button>
+
+                    <button type="button" class="filter-chip" data-filter="virtual">
+                        Virtual
+                    </button>
+
+                    <button type="button" class="filter-chip" data-filter="hybrid">
+                        Hybrid
+                    </button>
+                </div>
+
+
+                <!-- LOADING STATE -->
+                <div class="events-loading" id="eventsLoading">
+                    <div class="loading-spinner"></div>
+                    <p>Finding exciting events for you...</p>
+                </div>
+
+
+                <!-- EVENTS GRID -->
+                <div class="events-grid" id="eventsGrid"></div>
+
+
+                <!-- EMPTY STATE -->
+                <div class="events-empty" id="eventsEmpty" hidden>
+                    <div class="empty-state-icon">⌕</div>
+
+                    <h3>No events found</h3>
+
+                    <p>
+                        We couldn't find events matching your search.
+                        Try changing your filters.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        id="emptyClearFilters">
+                        Clear filters
+                    </button>
+                </div>
+
+
+                <!-- ERROR STATE -->
+                <div class="events-error" id="eventsError" hidden>
+                    <h3>Unable to load events</h3>
+
+                    <p>
+                        Something went wrong while retrieving events.
+                        Please try again.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        id="retryEvents">
+                        Try Again
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- ================= ORGANIZER CTA ================= -->
+        <section class="organizer-cta-section">
+
+            <div class="container">
+
+                <div class="organizer-cta">
+
+                    <div class="organizer-cta-content">
+
+                        <span class="section-eyebrow">
+                            FOR EVENT ORGANISERS
+                        </span>
+
+                        <h2>Bring Your Event to Life.</h2>
+
+                        <p>
+                            Create your event, manage ticket sales
+                            and connect with your audience.
+                            Your next successful event starts here.
+                        </p>
+
+                        <a href="/login" class="btn btn-gold btn-large">
+                            Get Started as an Organiser
+                            <span aria-hidden="true">→</span>
+                        </a>
+
+                    </div>
+
+                    <div class="organizer-cta-decoration">
+                        <span>EVENT</span>
+                        <span>HUB</span>
+                        <div class="cta-decoration-circle"></div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+
+    <!-- ================= FOOTER ================= -->
+    <div id="siteFooter"></div>
+
+    <!-- ================= JAVASCRIPT ================= -->
+    <script type="module" src="/js/components.js"></script>
+    <script type="module" src="/js/pages/events.js"></script>
+
+</body>
+</html>

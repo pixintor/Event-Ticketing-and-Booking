@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Manage your EVENTHUB bookings, tickets and event activities."
+    >
+
+    <title>My Dashboard | EVENTHUB</title>
+
+    <link rel="icon" href="/assets/images/logos/logo.png">
+
+    <!-- Main Website Styles -->
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <!-- Attendee Dashboard Styles -->
+    <link rel="stylesheet" href="/attendee/attendee.css">
+</head>
+
+<body class="attendee-dashboard-page">
+
+    <div class="attendee-dashboard">
+
+        <!-- DYNAMIC ATTENDEE SIDEBAR -->
+        <div id="attendeeSidebarContainer"></div>
+
+        <!-- Main Content -->
+        <main class="attendee-main">
+
+            <!-- DYNAMIC ATTENDEE TOPBAR -->
+            <div id="attendeeTopbarContainer"></div>
+
+
+            <!-- Dashboard Content -->
+            <div class="attendee-content">
+
+                <!-- Welcome Section -->
+                <section class="attendee-welcome">
+
+                    <div>
+                        <span class="welcome-eyebrow">
+                            YOUR EVENTHUB ACCOUNT
+                        </span>
+
+                        <h2>
+                            Welcome back,
+                            <span id="welcomeName">there</span>!
+                        </h2>
+
+                        <p>
+                            Here's an overview of your bookings and
+                            upcoming event experiences.
+                        </p>
+                    </div>
+
+                    <a href="/events.html" class="attendee-primary-button">
+                        Explore Events
+                        <span aria-hidden="true">→</span>
+                    </a>
+
+                </section>
+
+
+                <!-- Dashboard Statistics -->
+                <section class="attendee-stats-grid">
+
+                    <article class="attendee-stat-card">
+
+                        <div class="stat-card-top">
+                            <span class="stat-card-label">Total Bookings</span>
+                            <span class="stat-card-icon bookings-icon">▤</span>
+                        </div>
+
+                        <strong class="stat-card-value" id="totalBookings">
+                            —
+                        </strong>
+
+                        <p>All your event bookings</p>
+
+                    </article>
+
+
+                    <article class="attendee-stat-card">
+
+                        <div class="stat-card-top">
+                            <span class="stat-card-label">My Tickets</span>
+                            <span class="stat-card-icon tickets-icon">▣</span>
+                        </div>
+
+                        <strong class="stat-card-value" id="totalTickets">
+                            —
+                        </strong>
+
+                        <p>Tickets you've purchased</p>
+
+                    </article>
+
+
+                    <article class="attendee-stat-card">
+
+                        <div class="stat-card-top">
+                            <span class="stat-card-label">Upcoming Events</span>
+                            <span class="stat-card-icon events-icon">◷</span>
+                        </div>
+
+                        <strong class="stat-card-value" id="upcomingEvents">
+                            —
+                        </strong>
+
+                        <p>Events you're yet to attend</p>
+
+                    </article>
+
+                </section>
+
+
+                <!-- Recent Bookings -->
+                <section class="attendee-section">
+
+                    <div class="attendee-section-header">
+
+                        <div>
+                            <h2>Recent Bookings</h2>
+                            <p>Keep track of your latest event bookings.</p>
+                        </div>
+
+                        <a
+                            href="/attendee/bookings.html"
+                            class="attendee-text-link"
+                        >
+                            View All
+                            <span aria-hidden="true">→</span>
+                        </a>
+
+                    </div>
+
+
+                    <div class="attendee-table-container">
+
+                        <table class="attendee-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Event</th>
+                                    <th>Booking Reference</th>
+                                    <th>Tickets</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="recentBookingsTable">
+
+                                <tr>
+                                    <td colspan="6" class="table-loading">
+                                        Loading your bookings...
+                                    </td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div
+                        class="attendee-empty-state"
+                        id="recentBookingsEmpty"
+                        hidden
+                    >
+                        <div class="empty-state-icon">▤</div>
+
+                        <h3>No bookings yet</h3>
+
+                        <p>
+                            You haven't booked any events yet.
+                            Explore available events and book your first ticket.
+                        </p>
+
+                        <a href="/events.html" class="attendee-primary-button">
+                            Explore Events
+                        </a>
+                    </div>
+
+                </section>
+
+
+                <!-- Upcoming Events -->
+                <section class="attendee-section">
+
+                    <div class="attendee-section-header">
+
+                        <div>
+                            <h2>Your Upcoming Events</h2>
+                            <p>Events you have booked and are looking forward to.</p>
+                        </div>
+
+                        <a
+                            href="/attendee/tickets.html"
+                            class="attendee-text-link"
+                        >
+                            View Tickets
+                            <span aria-hidden="true">→</span>
+                        </a>
+
+                    </div>
+
+
+                    <div
+                        class="upcoming-events-container"
+                        id="upcomingEventsContainer"
+                    >
+
+                        <div class="upcoming-events-loading">
+                            Your upcoming events will appear here.
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- DYNAMIC ATTENDEE FOOTER -->
+                <div id="attendeeFooterContainer"></div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <!-- Attendee Dashboard JavaScript -->
+    <script type="module" src="/attendee/components.js"></script>
+    <script type="module" src="/attendee/bookings.js"></script>
+
+</body>
+</html>

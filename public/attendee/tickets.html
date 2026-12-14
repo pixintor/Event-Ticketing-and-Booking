@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Tickets | EVENTHUB</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/attendee/attendee.css">
+    <!-- <link rel="stylesheet" href="/attendee/tickets.css"> -->
+</head>
+
+<body class="attendee-body">
+
+    <!-- Shared Sidebar -->
+    <div id="attendeeSidebarContainer"></div>
+
+    <div class="attendee-main">
+
+        <!-- Shared Topbar -->
+        <div id="attendeeTopbarContainer"></div>
+
+        <main class="attendee-content">
+
+            <!-- Page Heading -->
+            <section class="tickets-page-header">
+                <div>
+                    <span class="section-eyebrow">YOUR EVENT ACCESS</span>
+                    <h2>My Tickets</h2>
+                    <p>
+                        View and manage tickets for the events you've booked.
+                    </p>
+                </div>
+
+                <a href="/events.html" class="btn-primary">
+                    Explore Events
+                </a>
+            </section>
+
+
+            <!-- Ticket Statistics -->
+            <section class="tickets-statistics">
+
+                <div class="ticket-stat-card">
+                    <span>Total Tickets</span>
+                    <h3 id="totalTickets">—</h3>
+                </div>
+
+                <div class="ticket-stat-card">
+                    <span>Upcoming Tickets</span>
+                    <h3 id="upcomingTickets">—</h3>
+                </div>
+
+                <div class="ticket-stat-card">
+                    <span>Past Events</span>
+                    <h3 id="pastTickets">—</h3>
+                </div>
+
+            </section>
+
+
+            <!-- Ticket Filters -->
+            <section class="tickets-section">
+
+                <div class="tickets-section-header">
+                    <div>
+                        <h3>Your Tickets</h3>
+                        <p>All tickets associated with your bookings.</p>
+                    </div>
+
+                    <div class="tickets-filter">
+                        <label for="ticketStatusFilter">Filter:</label>
+
+                        <select id="ticketStatusFilter">
+                            <option value="all">All Tickets</option>
+                            <option value="upcoming">Upcoming</option>
+                            <option value="past">Past Events</option>
+                        </select>
+                    </div>
+                </div>
+
+
+                <!-- Loading -->
+                <div id="ticketsLoading" class="tickets-loading">
+                    Loading your tickets...
+                </div>
+
+
+                <!-- Error -->
+                <div id="ticketsError" class="tickets-error" hidden>
+                    <p id="ticketsErrorMessage">
+                        Unable to load your tickets.
+                    </p>
+
+                    <button type="button" id="retryTickets">
+                        Try Again
+                    </button>
+                </div>
+
+
+                <!-- Empty State -->
+                <div id="ticketsEmpty" class="tickets-empty" hidden>
+                    <div class="tickets-empty-icon">🎟️</div>
+
+                    <h3>No tickets yet</h3>
+
+                    <p>
+                        Your event tickets will appear here after you complete
+                        a booking.
+                    </p>
+
+                    <a href="/events.html" class="btn-primary">
+                        Discover Events
+                    </a>
+                </div>
+
+
+                <!-- Tickets Container -->
+                <div id="ticketsContainer" class="tickets-container" hidden>
+                    <!-- Ticket cards will be rendered here -->
+                </div>
+
+            </section>
+
+                    <!-- Shared Footer -->
+        <div id="attendeeFooterContainer"></div>
+
+        </main>
+
+
+
+    </div>
+
+
+    <script type="module" src="/attendee/components.js"></script>
+    <script type="module" src="/attendee/tickets.js"></script>
+
+</body>
+</html>

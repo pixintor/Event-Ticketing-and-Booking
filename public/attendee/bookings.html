@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="View and manage your EVENTHUB bookings.">
+
+    <title>My Bookings | EVENTHUB</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/attendee/attendee.css">
+    <!-- <link rel="stylesheet" href="/attendee/bookings.css"> -->
+</head>
+
+<body class="attendee-dashboard-page">
+
+    <div class="attendee-dashboard">
+
+        <!-- SIDEBAR -->
+        <!-- DYNAMIC ATTENDEE SIDEBAR -->
+        <div id="attendeeSidebarContainer"></div>
+
+        <!-- MAIN CONTENT -->
+        <main class="attendee-main">
+
+            <!-- TOPBAR -->
+            <!-- DYNAMIC ATTENDEE TOPBAR -->
+            <div id="attendeeTopbarContainer"></div>
+
+            <!-- PAGE CONTENT -->
+            <div class="attendee-content bookings-page">
+
+                <!-- PAGE INTRODUCTION -->
+                <section class="bookings-page-heading">
+
+                    <div>
+                        <p class="content-eyebrow">YOUR ACTIVITY</p>
+
+                        <h2>Booking History</h2>
+
+                        <p>
+                            Keep track of all your event bookings and
+                            their payment status in one place.
+                        </p>
+                    </div>
+
+                    <a href="/events.html" class="bookings-explore-button">
+                        Explore Events
+                        <span>&rarr;</span>
+                    </a>
+
+                </section>
+
+
+                <!-- BOOKING STATISTICS -->
+                <section class="bookings-statistics">
+
+                    <article class="booking-stat-card">
+
+                        <div class="booking-stat-icon">
+                            ▤
+                        </div>
+
+                        <div>
+                            <p>Total Bookings</p>
+                            <h3 id="totalBookings">—</h3>
+                        </div>
+
+                    </article>
+
+
+                    <article class="booking-stat-card">
+
+                        <div class="booking-stat-icon">
+                            ₦
+                        </div>
+
+                        <div>
+                            <p>Successful Bookings</p>
+                            <h3 id="successfulBookings">—</h3>
+                        </div>
+
+                    </article>
+
+
+                    <article class="booking-stat-card">
+
+                        <div class="booking-stat-icon">
+                            ◷
+                        </div>
+
+                        <div>
+                            <p>Pending Bookings</p>
+                            <h3 id="pendingBookings">—</h3>
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- BOOKINGS PANEL -->
+                <section class="bookings-panel">
+
+                    <div class="bookings-panel-header">
+
+                        <div>
+                            <h3>All Bookings</h3>
+                            <p>View and track your event reservations.</p>
+                        </div>
+
+                    </div>
+
+
+                    <!-- SEARCH AND FILTER -->
+                    <div class="bookings-toolbar">
+
+                        <div class="booking-search">
+
+                            <span class="search-icon">⌕</span>
+
+                            <input
+                                type="search"
+                                id="bookingSearch"
+                                placeholder="Search by event or booking reference..."
+                                aria-label="Search bookings"
+                            >
+
+                        </div>
+
+
+                        <div class="booking-filter">
+
+                            <label for="bookingStatusFilter">
+                                Status:
+                            </label>
+
+                            <select id="bookingStatusFilter">
+
+                                <option value="all">All Bookings</option>
+                                <option value="paid">Paid</option>
+                                <option value="pending">Pending</option>
+                                <option value="failed">Failed</option>
+                                <option value="cancelled">Cancelled</option>
+                                <option value="refunded">Refunded</option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- LOADING STATE -->
+                    <div
+                        class="bookings-loading"
+                        id="bookingsLoading"
+                    >
+                        <div class="loading-spinner"></div>
+                        <p>Loading your bookings...</p>
+                    </div>
+
+
+                    <!-- ERROR STATE -->
+                    <div
+                        class="bookings-error"
+                        id="bookingsError"
+                        hidden
+                    >
+
+                        <div class="empty-state-icon">!</div>
+
+                        <h3>Unable to Load Bookings</h3>
+
+                        <p id="bookingsErrorMessage">
+                            Something went wrong while loading your bookings.
+                        </p>
+
+                        <button
+                            type="button"
+                            id="retryBookings"
+                        >
+                            Try Again
+                        </button>
+
+                    </div>
+
+
+                    <!-- EMPTY STATE -->
+                    <div
+                        class="bookings-empty"
+                        id="bookingsEmpty"
+                        hidden
+                    >
+
+                        <div class="empty-state-icon">▤</div>
+
+                        <h3>No Bookings Yet</h3>
+
+                        <p>
+                            You haven't booked any events yet.
+                            Discover exciting events and reserve your tickets.
+                        </p>
+
+                        <a href="/events.html">
+                            Explore Events
+                        </a>
+
+                    </div>
+
+
+                    <!-- NO SEARCH RESULTS -->
+                    <div
+                        class="bookings-no-results"
+                        id="bookingsNoResults"
+                        hidden
+                    >
+
+                        <h3>No Matching Bookings</h3>
+
+                        <p>
+                            We couldn't find any bookings matching your search.
+                        </p>
+
+                        <button
+                            type="button"
+                            id="clearBookingFilters"
+                        >
+                            Clear Filters
+                        </button>
+
+                    </div>
+
+
+                    <!-- BOOKINGS TABLE -->
+                    <div
+                        class="bookings-table-wrapper"
+                        id="bookingsTableWrapper"
+                        hidden
+                    >
+
+                        <table class="bookings-table">
+
+                            <thead>
+                                <tr>
+                                    <th>EVENT</th>
+                                    <th>BOOKING REFERENCE</th>
+                                    <th>DATE BOOKED</th>
+                                    <th>TICKETS</th>
+                                    <th>AMOUNT</th>
+                                    <th>STATUS</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="bookingsTableBody">
+                                <!-- Dynamic bookings will appear here -->
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+
+                    <!-- PAGINATION -->
+                    <div
+                        class="bookings-pagination"
+                        id="bookingsPagination"
+                        hidden
+                    >
+
+                        <p id="bookingsPaginationInfo">
+                            Showing 0 bookings
+                        </p>
+
+                        <div class="pagination-controls">
+
+                            <button
+                                type="button"
+                                id="previousBookingsPage"
+                                disabled
+                            >
+                                Previous
+                            </button>
+
+                            <span id="bookingsPageNumber">1</span>
+
+                            <button
+                                type="button"
+                                id="nextBookingsPage"
+                                disabled
+                            >
+                                Next
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- PAGE FOOTER -->
+                <!-- DYNAMIC ATTENDEE FOOTER -->
+                <div id="attendeeFooterContainer"></div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <!-- PAGE SCRIPT -->
+    <script type="module" src="/attendee/components.js"></script>
+    <script type="module" src="/attendee/dashboard.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,736 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="EVENTHUB administration dashboard."
+    >
+
+    <title>Admin Dashboard | EVENTHUB</title>
+
+    <link rel="stylesheet" href="/admin/admin.css">
+</head>
+
+<body>
+
+    <div class="admin-layout">
+
+        <!-- =========================================
+             SIDEBAR
+        ========================================== -->
+
+        <aside class="admin-sidebar" id="adminSidebar">
+
+            <div class="sidebar-header">
+
+                <a href="/admin/dashboard.html" class="admin-brand">
+                    <span class="brand-icon">E</span>
+
+                    <span class="brand-name">
+                        Event<span>Hub</span>
+                    </span>
+                </a>
+
+                <button
+                    type="button"
+                    class="sidebar-close"
+                    id="sidebarClose"
+                    aria-label="Close sidebar"
+                >
+                    &times;
+                </button>
+
+            </div>
+
+
+            <div class="sidebar-content">
+
+                <div class="sidebar-section">
+
+                    <p class="sidebar-label">MAIN MENU</p>
+
+                    <nav class="admin-navigation">
+
+                        <a
+                            href="/admin/dashboard.html"
+                            class="admin-nav-link active"
+                            data-page="dashboard"
+                        >
+                            <span class="nav-icon">▦</span>
+                            <span>Dashboard</span>
+                        </a>
+
+                        <a
+                            href="/admin/pages/events.html"
+                            class="admin-nav-link"
+                            data-page="events"
+                        >
+                            <span class="nav-icon">▣</span>
+                            <span>Events</span>
+                        </a>
+
+                        <a
+                            href="/admin/pages/attendees.html"
+                            class="admin-nav-link"
+                            data-page="attendees"
+                        >
+                            <span class="nav-icon">♙</span>
+                            <span>Attendees</span>
+                        </a>
+
+                        <a
+                            href="/admin/pages/tickets.html"
+                            class="admin-nav-link"
+                            data-page="tickets"
+                        >
+                            <span class="nav-icon">▤</span>
+                            <span>Tickets</span>
+                        </a>
+
+                        <a
+                            href="/admin/pages/payments.html"
+                            class="admin-nav-link"
+                            data-page="payments"
+                        >
+                            <span class="nav-icon">₦</span>
+                            <span>Payments</span>
+                        </a>
+
+                    </nav>
+
+                </div>
+
+
+                <div class="sidebar-section">
+
+                    <p class="sidebar-label">EVENT OPERATIONS</p>
+
+                    <nav class="admin-navigation">
+
+                        <a
+                            href="/admin/pages/checkin-staff.html"
+                            class="admin-nav-link"
+                            data-page="checkin-staff"
+                        >
+                            <span class="nav-icon">♧</span>
+                            <span>Check-in Staff</span>
+                        </a>
+
+                        <a
+                            href="/admin/pages/reports.html"
+                            class="admin-nav-link"
+                            data-page="reports"
+                        >
+                            <span class="nav-icon">▥</span>
+                            <span>Reports & Analytics</span>
+                        </a>
+
+                    </nav>
+
+                </div>
+
+
+                <div class="sidebar-section">
+
+                    <p class="sidebar-label">PREFERENCES</p>
+
+                    <nav class="admin-navigation">
+
+                        <a
+                            href="/admin/pages/settings.html"
+                            class="admin-nav-link"
+                            data-page="settings"
+                        >
+                            <span class="nav-icon">⚙</span>
+                            <span>Settings</span>
+                        </a>
+
+                    </nav>
+
+                </div>
+
+            </div>
+
+
+            <div class="sidebar-footer">
+
+                <div class="sidebar-help">
+
+                    <div class="help-icon">?</div>
+
+                    <div>
+                        <strong>Need help?</strong>
+                        <p>Contact support</p>
+                    </div>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="sidebar-logout"
+                    id="adminLogout"
+                >
+                    <span class="nav-icon">↪</span>
+                    <span>Log Out</span>
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- SIDEBAR OVERLAY -->
+
+        <div
+            class="sidebar-overlay"
+            id="sidebarOverlay"
+        ></div>
+
+
+
+        <!-- =========================================
+             MAIN CONTENT
+        ========================================== -->
+
+        <main class="admin-main">
+
+
+            <!-- =====================================
+                 TOPBAR
+            ====================================== -->
+
+            <header class="admin-topbar">
+
+                <div class="topbar-left">
+
+                    <button
+                        type="button"
+                        class="sidebar-toggle"
+                        id="sidebarToggle"
+                        aria-label="Open navigation"
+                        aria-expanded="false"
+                    >
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+
+                    <div class="topbar-heading">
+
+                        <p>ADMINISTRATION</p>
+
+                        <h1>Dashboard</h1>
+
+                    </div>
+
+                </div>
+
+
+                <div class="topbar-right">
+
+                    <div class="admin-search">
+
+                        <span class="search-icon">⌕</span>
+
+                        <input
+                            type="search"
+                            id="adminSearch"
+                            placeholder="Search..."
+                            aria-label="Search dashboard"
+                        >
+
+                        <span class="search-shortcut">/</span>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="notification-button"
+                        id="notificationButton"
+                        aria-label="Notifications"
+                    >
+                        <span>♧</span>
+                        <span class="notification-indicator"></span>
+                    </button>
+
+
+                    <div class="topbar-divider"></div>
+
+
+                    <button
+                        type="button"
+                        class="admin-profile"
+                        id="adminProfile"
+                    >
+
+                        <div class="admin-avatar" id="adminAvatar">
+                            A
+                        </div>
+
+                        <div class="admin-profile-info">
+
+                            <strong id="adminName">
+                                Administrator
+                            </strong>
+
+                            <span id="adminRole">
+                                Super Administrator
+                            </span>
+
+                        </div>
+
+                        <span class="profile-chevron">⌄</span>
+
+                    </button>
+
+                </div>
+
+            </header>
+
+
+
+            <!-- =====================================
+                 DASHBOARD CONTENT
+            ====================================== -->
+
+            <div class="admin-content">
+
+
+                <!-- WELCOME SECTION -->
+
+                <section class="dashboard-welcome">
+
+                    <div>
+
+                        <h2>Welcome back, Administrator!</h2>
+
+                        <p>
+                            Here's what's happening with your events today.
+                        </p>
+
+                    </div>
+
+                    <div class="welcome-actions">
+
+                        <span class="current-date" id="currentDate">
+                            Loading date...
+                        </span>
+
+                        <a
+                            href="/admin/pages/events.html"
+                            class="admin-primary-button"
+                        >
+                            + Create Event
+                        </a>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- =================================
+                     STATISTICS
+                ================================== -->
+
+                <section class="dashboard-stats">
+
+                    <article class="stat-card">
+
+                        <div class="stat-card-top">
+
+                            <div class="stat-icon stat-icon-purple">
+                                ▣
+                            </div>
+
+                            <span class="stat-label">
+                                Total Events
+                            </span>
+
+                        </div>
+
+                        <h3 id="totalEvents">0</h3>
+
+                        <p>
+                            <span class="stat-description">
+                                Events created on EVENTHUB
+                            </span>
+                        </p>
+
+                    </article>
+
+
+                    <article class="stat-card">
+
+                        <div class="stat-card-top">
+
+                            <div class="stat-icon stat-icon-blue">
+                                ♙
+                            </div>
+
+                            <span class="stat-label">
+                                Total Attendees
+                            </span>
+
+                        </div>
+
+                        <h3 id="totalAttendees">0</h3>
+
+                        <p>
+                            <span class="stat-description">
+                                Registered attendees
+                            </span>
+                        </p>
+
+                    </article>
+
+
+                    <article class="stat-card">
+
+                        <div class="stat-card-top">
+
+                            <div class="stat-icon stat-icon-gold">
+                                ▤
+                            </div>
+
+                            <span class="stat-label">
+                                Tickets Sold
+                            </span>
+
+                        </div>
+
+                        <h3 id="totalTicketsSold">0</h3>
+
+                        <p>
+                            <span class="stat-description">
+                                Tickets purchased
+                            </span>
+                        </p>
+
+                    </article>
+
+
+                    <article class="stat-card">
+
+                        <div class="stat-card-top">
+
+                            <div class="stat-icon stat-icon-green">
+                                ₦
+                            </div>
+
+                            <span class="stat-label">
+                                Total Revenue
+                            </span>
+
+                        </div>
+
+                        <h3 id="totalRevenue">₦0</h3>
+
+                        <p>
+                            <span class="stat-description">
+                                Total ticket revenue
+                            </span>
+                        </p>
+
+                    </article>
+
+                </section>
+
+
+
+                <!-- =================================
+                     ANALYTICS SECTION
+                ================================== -->
+
+                <section class="dashboard-grid">
+
+
+                    <!-- REVENUE OVERVIEW -->
+
+                    <div class="admin-panel revenue-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+
+                                <h3>Revenue Overview</h3>
+
+                                <p>
+                                    Ticket sales performance
+                                </p>
+
+                            </div>
+
+                            <select
+                                id="revenuePeriod"
+                                aria-label="Revenue chart period"
+                            >
+                                <option value="7">Last 7 days</option>
+                                <option value="30" selected>
+                                    Last 30 days
+                                </option>
+                                <option value="90">Last 90 days</option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="revenue-summary">
+
+                            <div>
+
+                                <span>Total Revenue</span>
+
+                                <h2 id="revenueSummary">
+                                    ₦0
+                                </h2>
+
+                            </div>
+
+                            <span
+                                class="revenue-growth"
+                                id="revenueGrowth"
+                            >
+                                --
+                            </span>
+
+                        </div>
+
+
+                        <div class="revenue-chart" id="revenueChart">
+
+                            <div class="chart-placeholder">
+
+                                <div class="chart-placeholder-icon">
+                                    ▥
+                                </div>
+
+                                <p>
+                                    Revenue chart will appear here.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- RECENT ACTIVITY -->
+
+                    <div class="admin-panel activity-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+
+                                <h3>Recent Activity</h3>
+
+                                <p>
+                                    Latest platform activities
+                                </p>
+
+                            </div>
+
+                            <button
+                                type="button"
+                                class="text-button"
+                                id="viewAllActivity"
+                            >
+                                View all
+                            </button>
+
+                        </div>
+
+
+                        <div
+                            class="activity-list"
+                            id="recentActivity"
+                        >
+
+                            <div class="activity-empty">
+
+                                <span>◷</span>
+
+                                <p>
+                                    Recent activities will appear here.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- =================================
+                     LOWER DASHBOARD SECTION
+                ================================== -->
+
+                <section class="dashboard-grid dashboard-grid-lower">
+
+
+                    <!-- RECENT EVENTS -->
+
+                    <div class="admin-panel events-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+
+                                <h3>Recent Events</h3>
+
+                                <p>
+                                    Overview of your latest events
+                                </p>
+
+                            </div>
+
+                            <a
+                                href="/admin/pages/events.html"
+                                class="text-button"
+                            >
+                                View all events
+                            </a>
+
+                        </div>
+
+
+                        <div class="admin-table-container">
+
+                            <table class="admin-table">
+
+                                <thead>
+
+                                    <tr>
+                                        <th>EVENT</th>
+                                        <th>DATE</th>
+                                        <th>ATTENDEES</th>
+                                        <th>STATUS</th>
+                                        <th>ACTION</th>
+                                    </tr>
+
+                                </thead>
+
+                                <tbody id="recentEventsTable">
+
+                                    <tr>
+
+                                        <td
+                                            colspan="5"
+                                            class="table-empty"
+                                        >
+                                            Event information will appear here.
+                                        </td>
+
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- CHECK-IN STAFF OVERVIEW -->
+
+                    <div class="admin-panel staff-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+
+                                <h3>Check-in Staff</h3>
+
+                                <p>
+                                    Staff management overview
+                                </p>
+
+                            </div>
+
+                            <a
+                                href="/admin/pages/checkin-staff.html"
+                                class="text-button"
+                            >
+                                Manage
+                            </a>
+
+                        </div>
+
+
+                        <div class="staff-overview" id="staffOverview">
+
+                            <div class="staff-empty">
+
+                                <div class="staff-empty-icon">
+                                    ♙
+                                </div>
+
+                                <p>
+                                    No check-in staff information available yet.
+                                </p>
+
+                                <a
+                                    href="/admin/pages/checkin-staff.html"
+                                    class="admin-secondary-button"
+                                >
+                                    Manage Staff
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+            </div>
+
+
+
+            <!-- =====================================
+                 FOOTER
+            ====================================== -->
+
+            <footer class="admin-footer">
+
+                <p>
+                    &copy;
+                    <span id="adminCurrentYear"></span>
+                    EVENTHUB. All rights reserved.
+                </p>
+
+                <p>
+                    Making every event experience memorable.
+                </p>
+
+            </footer>
+
+
+        </main>
+
+    </div>
+
+
+    <!-- DASHBOARD JAVASCRIPT -->
+
+    <script type="module" src="/admin/admin.js"></script>
+
+</body>
+
+</html>
