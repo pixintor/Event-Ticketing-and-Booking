@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My bookings · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <div data-dash></div>
+  <script type="module">
+    import { api } from '/js/api.js';
+    import { requireSession, mountDashboard, content, money, when, escapeHtml, statusBadge, showError, busy } from '/js/ui.js';
+
+    const session = requireSession(['attendee']);
+    if (session) {
+      mountDashboard({
+        role: 'attendee',
+        title: 'My bookings',
+        subtitle: `Signed in as ${session.user.email}`,
+        active: '/my-bookings',
+        actions: '<a class="k-btn k-btn--sm" href="/explore">Book another event</a>',
+      });
+      start();
+    }
+
+    function start() {
+      const root = content();
+      const state = { status: '', q: '', page: 1, pageSize: 10 };
+      root.innerHTML = `
+        <div class="k-stats" id="stats">
+          <div class="k-stat"><span>Total (latest 100)</span><strong class="k-skel" style="height:26px;width:60px"></strong></div>
+          <div class="k-stat"><span>Paid</span><strong class="k-skel" style="height:26px;width:60px"></strong></div>
+          <div class="k-stat"><span>Pending</span><strong class="k-skel" style="height:26px;width:60px"></strong></div>
+          <div class="k-stat"><span>Checked in</span><strong class="k-skel" style="height:26px;width:60px"></strong></div>
+        </div>
+
+        <section class="k-card" id="bookings">
+          <div class="k-card__body" style="padding-bottom:.6rem">
+            <div class="k-between">
+              <div><h2 style="font-size:1.15rem;margin:0">Booking history</h2><div class="k-note">Served by <span class="k-kbd">GET /api/bookings</span> — always scoped to your account.</div></div>
+              <div class="k-row">
+                <select class="k-select" id="status" aria-label="Filter by status" style="width:auto">
+                  <option value="">All statuses</option>
+                  <option value="pending">Pending payment</option>
+                  <option value="paid">Paid</option>
+                  <option value="checked_in">Checked in</option>
+                  <option value="cancelled">Cancelled</option>
+                  <option value="refunded">Refunded</option>
+                </select>
+                <input class="k-input" id="q" type="search" placeholder="Reference or event" style="width:auto">
+              </div>
+            </div>
+          </div>
+          <div id="table" class="k-tablewrap k-tablewrap--scroll"><div class="k-empty">Loading your bookings…</div></div>
+          <div class="k-card__body" id="pager"></div>
+        </section>
+        <div id="message"></div>`;
+
+      const tableHost = root.querySelector('#table');
+      const pager = root.querySelector('#pager');
+      const message = root.querySelector('#message');
+
+      root.querySelector('#status').addEventListener('change', (event) => { state.status = event.target.value; state.page = 1; load(); });
+      let timer;
+      root.querySelector('#q').addEventListener('input', (event) => {
+        clearTimeout(timer);
+        const value = event.target.value.trim();
+        timer = setTimeout(() => { state.q = value; state.page = 1; load(); }, 300);
+      });
+
+      async function loadStats() {
+        try {
+          const { bookings } = await api.listBookings({ pageSize: 100 });
+          const counts = bookings.reduce((acc, b) => ({ ...acc, [b.status]: (acc[b.status] || 0) + 1 }), {});
+          root.querySelector('#stats').innerHTML = `
+            <div class="k-stat"><span>Total (latest 100)</span><strong>${bookings.length}</strong><small>across all statuses</small></div>
+            <div class="k-stat"><span>Paid</span><strong>${counts.paid || 0}</strong><small>ready to admit</small></div>
+            <div class="k-stat"><span>Pending</span><strong>${counts.pending || 0}</strong><small>awaiting payment</small></div>
+            <div class="k-stat"><span>Checked in</span><strong>${counts.checked_in || 0}</strong><small>attended</small></div>`;
+        } catch {
+          /* stats are best-effort; the table shows the real error */
+        }
+      }
+
+      async function load() {
+        message.innerHTML = '';
+        tableHost.innerHTML = '<div class="k-empty">Loading…</div>';
+        try {
+          const result = await api.listBookings({ status: state.status || undefined, q: state.q || undefined, page: state.page, pageSize: state.pageSize });
+          const rows = result.bookings || [];
+          if (!rows.length) {
+            tableHost.innerHTML = `<div class="k-empty"><strong>No bookings ${state.status || state.q ? 'match that filter' : 'yet'}</strong><p>${state.status || state.q ? 'Try clearing the filters.' : 'Find an event you love and reserve your seats.'}</p><a class="k-btn" href="/explore">Explore events</a></div>`;
+          } else {
+            tableHost.innerHTML = `<table class="k-table">
+              <thead><tr><th>Reference</th><th>Event</th><th>Tier</th><th>Qty</th><th>Amount</th><th>Status</th><th>Created</th><th></th></tr></thead>
+              <tbody>
+                ${rows.map((b) => `<tr>
+                  <td class="k-ref">${escapeHtml(b.reference)}</td>
+                  <td><div style="font-weight:600">${escapeHtml(b.eventTitle || 'Event')}</div><div class="k-note">${escapeHtml(when(b.eventStartsAt))}</div></td>
+                  <td>${escapeHtml(b.tierName || '—')}</td>
+                  <td>${b.quantity}</td>
+                  <td class="k-nowrap">${escapeHtml(money(b.amountCents))}</td>
+                  <td>${statusBadge(b.status)}</td>
+                  <td class="k-nowrap k-note">${escapeHtml(when(b.createdAt))}</td>
+                  <td><a class="k-btn k-btn--soft k-btn--sm" href="/booking?ref=${encodeURIComponent(b.reference)}">${b.status === 'pending' ? 'Pay now' : b.status === 'paid' ? 'View ticket' : 'Details'}</a></td>
+                </tr>`).join('')}
+              </tbody>
+            </table>`;
+          }
+          pager.innerHTML = `<div class="k-pager">
+            <span>Page ${result.page} · showing up to ${result.pageSize} of your bookings</span>
+            <div class="k-row">
+              <button class="k-btn k-btn--outline k-btn--sm" id="prev" ${result.page <= 1 ? 'disabled' : ''}>← Previous</button>
+              <button class="k-btn k-btn--outline k-btn--sm" id="next" ${result.hasMore ? '' : 'disabled'}>Next →</button>
+            </div>
+          </div>`;
+          pager.querySelector('#prev')?.addEventListener('click', () => { state.page = Math.max(1, result.page - 1); load(); });
+          pager.querySelector('#next')?.addEventListener('click', () => { state.page = result.page + 1; load(); });
+        } catch (error) {
+          tableHost.innerHTML = '';
+          showError(message, error, 'Your bookings could not be loaded.');
+          pager.innerHTML = '';
+        }
+      }
+
+      loadStats();
+      load();
+    }
+  </script>
+</body>
+</html>

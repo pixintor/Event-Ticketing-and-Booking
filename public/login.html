@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <main class="k-auth">
+    <section class="k-auth__panel">
+      <a class="k-brand" href="/" style="color:#fff">
+        <span class="k-brand__mark" aria-hidden="true"></span>
+        <span class="k-brand__text"><span class="k-brand__name">Keotera Event Manager</span><span class="k-brand__tag">Every Event. Seamlessly Managed.</span></span>
+      </a>
+      <div>
+        <h2 style="color:#fff;font-size:2rem">Welcome back.</h2>
+        <p style="color:#c3d2e8;max-width:38ch">Your tickets, bookings and events in one place. Sign in to book seats or run your events.</p>
+        <ul class="k-auth__points">
+          <li><span class="k-tick">✓</span><span><b>Attendees</b> — bookings, refunds and signed QR tickets.</span></li>
+          <li><span class="k-tick">✓</span><span><b>Organisers</b> — events, tiers, bookings and staff access.</span></li>
+          <li><span class="k-tick">✓</span><span><b>Staff</b> — assigned events and instant check-in.</span></li>
+        </ul>
+      </div>
+      <p style="color:#7d90ab;font-size:.8rem;margin:0">© <span id="year"></span> Keotera Events</p>
+    </section>
+
+    <section class="k-auth__form">
+      <a href="/" class="k-note">← Back to Keotera Events</a>
+      <div class="k-mt">
+        <h1 style="font-size:1.9rem">Sign in</h1>
+        <p class="k-muted">Use the email and password you registered with.</p>
+      </div>
+      <form class="k-form k-mt" id="login-form" novalidate>
+        <div class="k-field">
+          <label class="k-label" for="email">Email address</label>
+          <input class="k-input" id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        </div>
+        <div class="k-field">
+          <label class="k-label" for="password">Password</label>
+          <input class="k-input" id="password" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters">
+        </div>
+        <div id="message"></div>
+        <button class="k-btn k-btn--lg k-btn--block" type="submit" id="submit">Sign in</button>
+      </form>
+      <p class="k-mt k-muted">New to Keotera? <a href="/register">Create an account</a></p>
+      <p class="k-note">Staff members: use the invitation link from your organiser to activate your account first.</p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api, setSession, getSession } from '/js/api.js';
+    import { roleHome, busy, escapeHtml } from '/js/ui.js';
+
+    document.querySelector('#year').textContent = String(new Date().getFullYear());
+    const next = new URLSearchParams(window.location.search).get('next');
+    const existing = getSession();
+    if (existing) {
+      window.location.replace(next || roleHome(existing.user.role));
+    }
+
+    const form = document.querySelector('#login-form');
+    const message = document.querySelector('#message');
+    const submit = document.querySelector('#submit');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.innerHTML = '';
+      const email = form.elements.email.value.trim();
+      const password = form.elements.password.value;
+      if (!email || !password) {
+        message.innerHTML = '<div class="k-alert k-alert--error">Enter your email address and password.</div>';
+        return;
+      }
+      busy(submit, true, 'Signing in…');
+      try {
+        const result = await api.login({ email, password });
+        setSession(result);
+        window.location.href = next || roleHome(result.user.role);
+      } catch (error) {
+        busy(submit, false);
+        message.innerHTML = `<div class="k-alert k-alert--error" role="alert">${escapeHtml(error.message)}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

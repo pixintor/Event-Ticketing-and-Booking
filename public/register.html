@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your account · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <main class="k-auth">
+    <section class="k-auth__panel">
+      <a class="k-brand" href="/" style="color:#fff">
+        <span class="k-brand__mark" aria-hidden="true"></span>
+        <span class="k-brand__text"><span class="k-brand__name">Keotera Event Manager</span><span class="k-brand__tag">Every Event. Seamlessly Managed.</span></span>
+      </a>
+      <div>
+        <h2 style="color:#fff;font-size:2rem">Join Keotera Events.</h2>
+        <p style="color:#c3d2e8;max-width:38ch">Create one account to discover events, book tickets and keep every pass in your dashboard.</p>
+        <ul class="k-auth__points">
+          <li><span class="k-tick">✓</span><span>Instant booking with live seat availability.</span></li>
+          <li><span class="k-tick">✓</span><span>Signed QR tickets and refund previews.</span></li>
+          <li><span class="k-tick">✓</span><span>Waitlist offers the moment seats free up.</span></li>
+        </ul>
+      </div>
+      <p style="color:#7d90ab;font-size:.8rem;margin:0">© <span id="year"></span> Keotera Events</p>
+    </section>
+
+    <section class="k-auth__form">
+      <a href="/" class="k-note">← Back to Keotera Events</a>
+      <div class="k-mt">
+        <h1 style="font-size:1.9rem">Create your account</h1>
+        <p class="k-muted">Accounts are created as attendees. Organiser access is granted by the platform team.</p>
+      </div>
+      <form class="k-form k-mt" id="register-form" novalidate>
+        <div class="k-field">
+          <label class="k-label" for="name">Full name</label>
+          <input class="k-input" id="name" name="name" autocomplete="name" required maxlength="100" placeholder="Ada Obi">
+        </div>
+        <div class="k-field">
+          <label class="k-label" for="email">Email address</label>
+          <input class="k-input" id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        </div>
+        <div class="k-grid-2">
+          <div class="k-field">
+            <label class="k-label" for="password">Password</label>
+            <input class="k-input" id="password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="confirm">Confirm password</label>
+            <input class="k-input" id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Repeat password">
+          </div>
+        </div>
+        <div id="message"></div>
+        <button class="k-btn k-btn--lg k-btn--block" type="submit" id="submit">Create account</button>
+      </form>
+      <p class="k-mt k-muted">Already registered? <a href="/login">Sign in</a></p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api, setSession, getSession } from '/js/api.js';
+    import { roleHome, busy, escapeHtml } from '/js/ui.js';
+
+    document.querySelector('#year').textContent = String(new Date().getFullYear());
+    const existing = getSession();
+    if (existing) window.location.replace(roleHome(existing.user.role));
+
+    const form = document.querySelector('#register-form');
+    const message = document.querySelector('#message');
+    const submit = document.querySelector('#submit');
+    const next = new URLSearchParams(window.location.search).get('next');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.innerHTML = '';
+      const name = form.elements.name.value.trim();
+      const email = form.elements.email.value.trim();
+      const password = form.elements.password.value;
+      const confirm = form.elements.confirm.value;
+
+      if (!name || !email || !password) {
+        message.innerHTML = '<div class="k-alert k-alert--error">All fields are required.</div>';
+        return;
+      }
+      if (password !== confirm) {
+        message.innerHTML = '<div class="k-alert k-alert--error">The two passwords do not match.</div>';
+        return;
+      }
+      busy(submit, true, 'Creating account…');
+      try {
+        const result = await api.register({ name, email, password });
+        setSession(result);
+        window.location.href = next || '/my-bookings';
+      } catch (error) {
+        busy(submit, false);
+        message.innerHTML = `<div class="k-alert k-alert--error" role="alert">${escapeHtml(error.message)}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

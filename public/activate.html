@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activate staff account · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <main class="k-auth">
+    <section class="k-auth__panel">
+      <a class="k-brand" href="/" style="color:#fff">
+        <span class="k-brand__mark" aria-hidden="true"></span>
+        <span class="k-brand__text"><span class="k-brand__name">Keotera Event Manager</span><span class="k-brand__tag">Every Event. Seamlessly Managed.</span></span>
+      </a>
+      <div>
+        <h2 style="color:#fff;font-size:2rem">Staff activation.</h2>
+        <p style="color:#c3d2e8;max-width:40ch">Your organiser created a staff account for you. Set a password with the invitation token to start checking guests in.</p>
+      </div>
+      <p style="color:#7d90ab;font-size:.8rem;margin:0">© <span id="year"></span> Keotera Events</p>
+    </section>
+
+    <section class="k-auth__form">
+      <a href="/" class="k-note">← Back to Keotera Events</a>
+      <div class="k-mt">
+        <h1 style="font-size:1.9rem">Activate your staff account</h1>
+        <p class="k-muted">Invitation tokens expire 24 hours after they are issued.</p>
+      </div>
+      <form class="k-form k-mt" id="activate-form" novalidate>
+        <div class="k-field">
+          <label class="k-label" for="token">Invitation token</label>
+          <input class="k-input" id="token" name="token" required autocomplete="off" placeholder="Paste the token or open the invitation link">
+        </div>
+        <div class="k-grid-2">
+          <div class="k-field">
+            <label class="k-label" for="password">Choose a password</label>
+            <input class="k-input" id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="confirm">Confirm password</label>
+            <input class="k-input" id="confirm" name="confirm" type="password" required minlength="8" autocomplete="new-password">
+          </div>
+        </div>
+        <div id="message"></div>
+        <button class="k-btn k-btn--lg k-btn--block" type="submit" id="submit">Activate account</button>
+      </form>
+      <p class="k-mt k-muted">Already activated? <a href="/login">Sign in</a></p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api } from '/js/api.js';
+    import { busy, escapeHtml } from '/js/ui.js';
+
+    document.querySelector('#year').textContent = String(new Date().getFullYear());
+    const form = document.querySelector('#activate-form');
+    const message = document.querySelector('#message');
+    const submit = document.querySelector('#submit');
+    const tokenParam = new URLSearchParams(window.location.search).get('token');
+    if (tokenParam) form.elements.token.value = tokenParam;
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.innerHTML = '';
+      const invitationToken = form.elements.token.value.trim();
+      const password = form.elements.password.value;
+      if (!invitationToken) {
+        message.innerHTML = '<div class="k-alert k-alert--error">Paste your invitation token.</div>';
+        return;
+      }
+      if (password.length < 8) {
+        message.innerHTML = '<div class="k-alert k-alert--error">Choose a password with at least 8 characters.</div>';
+        return;
+      }
+      if (password !== form.elements.confirm.value) {
+        message.innerHTML = '<div class="k-alert k-alert--error">The two passwords do not match.</div>';
+        return;
+      }
+      busy(submit, true, 'Activating…');
+      try {
+        const result = await api.activateStaff({ invitationToken, password });
+        message.innerHTML = `<div class="k-alert k-alert--success">Account activated for ${escapeHtml(result.user.email)}. <a href="/login">Sign in to open the staff console</a>.</div>`;
+        busy(submit, false);
+        submit.disabled = true;
+      } catch (error) {
+        busy(submit, false);
+        message.innerHTML = `<div class="k-alert k-alert--error" role="alert">${escapeHtml(error.message)}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

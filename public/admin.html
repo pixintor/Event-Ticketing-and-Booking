@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Platform bookings · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <div data-dash></div>
+  <script type="module">
+    import { api } from '/js/api.js';
+    import { requireSession, mountDashboard, content, money, when, escapeHtml, statusBadge, showError } from '/js/ui.js';
+
+    const session = requireSession(['admin']);
+    if (session) {
+      mountDashboard({
+        role: 'admin',
+        title: 'Platform bookings',
+        subtitle: 'Every booking on Keotera · admin only · GET /api/admin/bookings',
+        active: '/admin',
+      });
+      start();
+    }
+
+    function start() {
+      const root = content();
+      root.innerHTML = `
+        <form class="k-card k-card__body" id="filters">
+          <div class="k-grid-2" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+            <div class="k-field"><label class="k-label" for="attendeeId">Attendee id</label><input class="k-input" id="attendeeId" placeholder="usr_…"></div>
+            <div class="k-field"><label class="k-label" for="organizerId">Organizer id</label><input class="k-input" id="organizerId" placeholder="usr_…"></div>
+            <div class="k-field"><label class="k-label" for="eventId">Event id</label><input class="k-input" id="eventId" placeholder="evt_…"></div>
+            <div class="k-field"><label class="k-label" for="status">Status</label>
+              <select class="k-select" id="status"><option value="">All</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="checked_in">Checked in</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select>
+            </div>
+            <div class="k-field"><label class="k-label" for="from">Created from</label><input class="k-input" id="from" type="date"></div>
+            <div class="k-field"><label class="k-label" for="to">Created to</label><input class="k-input" id="to" type="date"></div>
+            <div class="k-field"><label class="k-label" for="q">Search</label><input class="k-input" id="q" type="search" placeholder="Reference, name or email"></div>
+            <div class="k-field"><label class="k-label" for="sort">Sort</label>
+              <select class="k-select" id="sort"><option value="createdAt">Created</option><option value="paidAt">Paid</option><option value="amountCents">Amount</option></select>
+            </div>
+            <div class="k-field"><label class="k-label" for="order">Order</label>
+              <select class="k-select" id="order"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select>
+            </div>
+          </div>
+          <div class="k-row k-mt"><button class="k-btn" type="submit" id="apply">Apply filters</button><button class="k-btn k-btn--outline" type="button" id="clear">Clear</button><span class="k-note" id="summary"></span></div>
+        </form>
+        <div id="message"></div>
+        <div class="k-tablewrap k-tablewrap--scroll" id="table"><div class="k-empty">Loading platform bookings…</div></div>
+        <div id="pager"></div>`;
+
+      const table = root.querySelector('#table');
+      const pager = root.querySelector('#pager');
+      const message = root.querySelector('#message');
+      const summary = root.querySelector('#summary');
+      const form = root.querySelector('#filters');
+      let pageNumber = 1;
+
+      const ids = ['attendeeId', 'organizerId', 'eventId', 'status', 'from', 'to', 'q', 'sort', 'order'];
+
+      function query() {
+        const out = { page: pageNumber, pageSize: 20 };
+        for (const id of ids) {
+          const value = root.querySelector(`#${id}`).value.trim();
+          if (value) out[id] = value;
+        }
+        return out;
+      }
+
+      async function load(page = 1) {
+        pageNumber = page;
+        message.innerHTML = '';
+        table.innerHTML = '<div class="k-empty">Loading…</div>';
+        try {
+          const result = await api.adminBookings(query());
+          const rows = result.bookings || [];
+          summary.textContent = `${rows.length} booking${rows.length === 1 ? '' : 's'} on this page`;
+          if (!rows.length) {
+            table.innerHTML = `<div class="k-empty"><strong>No bookings match</strong><p>Adjust the filters, or confirm the attendee id is correct.</p></div>`;
+          } else {
+            table.innerHTML = `<table class="k-table">
+              <thead><tr><th>Reference</th><th>Event</th><th>Attendee</th><th>Tier</th><th>Qty</th><th>Amount</th><th>Status</th><th>Created</th><th>Paid</th></tr></thead>
+              <tbody>${rows.map((b) => `<tr>
+                <td class="k-ref">${escapeHtml(b.reference)}</td>
+                <td>${escapeHtml(b.eventTitle || '')}<div class="k-note">${escapeHtml(when(b.eventStartsAt))}</div></td>
+                <td>${escapeHtml(b.attendeeName || '—')}<div class="k-note">${escapeHtml(b.attendeeEmail || '')}</div></td>
+                <td>${escapeHtml(b.tierName || '—')}</td>
+                <td>${b.quantity}</td>
+                <td class="k-nowrap">${escapeHtml(money(b.amountCents))}</td>
+                <td>${statusBadge(b.status)}</td>
+                <td class="k-nowrap k-note">${escapeHtml(when(b.createdAt))}</td>
+                <td class="k-nowrap k-note">${b.paidAt ? escapeHtml(when(b.paidAt)) : '—'}</td>
+              </tr>`).join('')}</tbody></table>`;
+          }
+          pager.innerHTML = `<div class="k-pager k-mt">
+            <span>Page ${result.page} · ${result.pageSize} per page</span>
+            <div class="k-row">
+              <button class="k-btn k-btn--outline k-btn--sm" id="prev" ${result.page <= 1 ? 'disabled' : ''}>← Previous</button>
+              <button class="k-btn k-btn--outline k-btn--sm" id="next" ${result.hasMore ? '' : 'disabled'}>Next →</button>
+            </div>
+          </div>`;
+          pager.querySelector('#prev')?.addEventListener('click', () => load(result.page - 1));
+          pager.querySelector('#next')?.addEventListener('click', () => load(result.page + 1));
+        } catch (error) {
+          table.innerHTML = '';
+          pager.innerHTML = '';
+          showError(message, error, 'Platform bookings could not be loaded.');
+        }
+      }
+
+      form.addEventListener('submit', (event) => { event.preventDefault(); load(1); });
+      root.querySelector('#clear').addEventListener('click', () => {
+        for (const id of ids) root.querySelector(`#${id}`).value = id === 'sort' ? 'createdAt' : id === 'order' ? 'desc' : '';
+        load(1);
+      });
+      load(1);
+    }
+  </script>
+</body>
+</html>

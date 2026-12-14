@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <a class="k-skip" href="#main">Skip to content</a>
+  <header data-site-header></header>
+
+  <main id="main" class="k-container" style="padding:1.6rem 22px 3rem;max-width:980px">
+    <a href="/my-bookings" class="k-note">← My bookings</a>
+    <div id="page" class="k-mt">
+      <div class="k-skel" style="height:170px"></div>
+      <div class="k-skel k-mt" style="height:220px"></div>
+    </div>
+  </main>
+
+  <footer data-site-footer></footer>
+  <script src="/js/qr.js"></script>
+  <script type="module">
+    import { api, getSession } from '/js/api.js';
+    import { mountChrome, money, when, escapeHtml, statusBadge, toast, busy, showError, requireSession } from '/js/ui.js';
+
+    mountChrome({ active: '' });
+    // Declared before the bootstrap block: load() runs before the end of this
+    // module and would otherwise hit the temporal dead zone.
+    let booking;
+    let event;
+    let ticket;
+
+    const session = getSession();
+    const page = document.querySelector('#page');
+    const reference = (new URLSearchParams(window.location.search).get('ref') || '').trim().toUpperCase();
+
+    if (!session) {
+      window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    } else if (session.user.role !== 'attendee') {
+      page.innerHTML = `<div class="k-alert k-alert--warn">Bookings belong to attendee accounts. You are signed in as ${escapeHtml(session.user.role)}. <a href="/my-bookings">Go to my bookings</a></div>`;
+    } else if (!reference) {
+      page.innerHTML = `<div class="k-alert k-alert--error">No booking reference was provided. <a href="/my-bookings">Open my bookings</a>.</div>`;
+    } else {
+      await load();
+    }
+
+    async function load() {
+      try {
+        booking = await api.getBooking(reference);
+      } catch (error) {
+        page.innerHTML = `<div class="k-panel"><h1>Booking unavailable</h1><p class="k-lede">${escapeHtml(error.message)}</p><a class="k-btn" href="/my-bookings">Back to my bookings</a></div>`;
+        return;
+      }
+      try {
+        event = await api.getEvent(booking.eventId);
+      } catch {
+        event = null; // e.g. the organiser unpublished the event
+      }
+      render();
+      // A paid booking can always show its signed ticket, including when the
+      // page is opened later from booking history (not just straight after payment).
+      if (booking.status === 'paid' && !ticket) {
+        try {
+          ticket = await api.getTicket(reference);
+          render();
+        } catch {
+          /* the Show my ticket button retries and surfaces the error */
+        }
+      }
+    }
+
+    function tierName() {
+      const tier = event?.tiers?.find((t) => t.id === booking.tierId);
+      return tier?.name || 'Ticket';
+    }
+
+    function render() {
+      const status = booking.status;
+      const eventTitle = event?.title || 'Event';
+      page.innerHTML = `
+        <div class="k-card" style="overflow:hidden">
+          <div class="k-ticket__head">
+            <div>
+              <div style="font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#9fb3cf">Booking reference</div>
+              <div style="font-size:1.5rem;font-weight:800;letter-spacing:.04em">${escapeHtml(booking.reference)}</div>
+            </div>
+            <div style="text-align:right">
+              ${statusBadge(status)}
+              <div style="font-size:.8rem;color:#9fb3cf;margin-top:.35rem">${escapeHtml(when(booking.createdAt))}</div>
+            </div>
+          </div>
+          <div class="k-card__body">
+            <div class="k-split">
+              <div>
+                <h2 style="font-size:1.3rem">${escapeHtml(eventTitle)}</h2>
+                <p class="k-muted" style="margin-bottom:.4rem">${event ? escapeHtml(when(event.startsAt)) + ' · ' + escapeHtml(event.venue || '') + ', ' + escapeHtml(event.city) : 'Event details are not publicly listed right now.'}</p>
+                <div class="k-row">
+                  <span class="k-badge">${escapeHtml(tierName())}</span>
+                  <span class="k-badge">${booking.quantity} ticket${booking.quantity === 1 ? '' : 's'}</span>
+                  ${event ? `<a class="k-btn k-btn--outline k-btn--sm" href="/event?id=${encodeURIComponent(event.id)}">View event</a>` : ''}
+                </div>
+                <ul class="k-timeline k-mt">
+                  <li><span>Created</span><span>${escapeHtml(when(booking.createdAt))}</span></li>
+                  ${booking.paidAt ? `<li><span>Paid</span><span>${escapeHtml(when(booking.paidAt))}</span></li>` : ''}
+                  ${booking.checkedInAt ? `<li><span>Checked in</span><span>${escapeHtml(when(booking.checkedInAt))}</span></li>` : ''}
+                  ${booking.cancelledAt ? `<li><span>Cancelled</span><span>${escapeHtml(when(booking.cancelledAt))}</span></li>` : ''}
+                  ${booking.expiredAt ? `<li><span>Expired</span><span>${escapeHtml(when(booking.expiredAt))}</span></li>` : ''}
+                </ul>
+              </div>
+              <div class="k-card k-card__body" style="background:var(--canvas)">
+                <div class="k-summary">
+                  <div class="k-summary__row"><span class="k-muted">Amount charged by the server</span><strong>${escapeHtml(money(booking.amountCents))}</strong></div>
+                  <div class="k-summary__row"><span class="k-muted">Status</span>${statusBadge(status)}</div>
+                </div>
+                <div class="k-note k-mt">The amount above is the authoritative figure returned by the backend — the browser never recomputes it.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="actions" class="k-mt"></div>
+        <div id="ticket-zone" class="k-mt"></div>`;
+
+      const actions = page.querySelector('#actions');
+
+      if (status === 'pending') {
+        actions.innerHTML = `
+          <div class="k-panel">
+            <h3>Complete payment</h3>
+            <p class="k-muted" style="margin-bottom:.6rem">This build is wired to the platform's sandbox payment provider. No card details are collected or stored — pick a test outcome to exercise the real <span class="k-kbd">POST /api/bookings/:reference/pay</span> flow.</p>
+            <div class="k-row">
+              <button class="k-btn k-btn--lg" id="pay">Pay ${escapeHtml(money(booking.amountCents))} with test card</button>
+              <button class="k-btn k-btn--outline" id="pay-declined">Try a declined card</button>
+              <button class="k-btn k-btn--danger" id="cancel-pending">Cancel booking</button>
+            </div>
+            <div id="pay-message" class="k-mt"></div>
+          </div>`;
+        actions.querySelector('#pay').addEventListener('click', () => pay('tok_success', actions.querySelector('#pay')));
+        actions.querySelector('#pay-declined').addEventListener('click', () => pay('tok_declined', actions.querySelector('#pay-declined')));
+        actions.querySelector('#cancel-pending').addEventListener('click', cancelFlow);
+      }
+
+      if (status === 'paid') {
+        actions.innerHTML = `
+          <div class="k-panel">
+            <div class="k-between">
+              <div><h3>Your ticket is ready</h3><p class="k-muted" style="margin:0">Show this QR code at the entrance. It is signed by the server and checked at the door.</p></div>
+              <button class="k-btn" id="show-ticket">Show my ticket</button>
+            </div>
+            <hr class="k-divider">
+            <div class="k-between">
+              <div><h3 style="font-size:1rem">Need to cancel?</h3><p class="k-note" style="margin:0">Refund amounts are calculated by the server from the event date.</p></div>
+              <div class="k-row">
+                <button class="k-btn k-btn--outline" id="preview">Preview refund</button>
+                <button class="k-btn k-btn--danger" id="cancel">Cancel booking</button>
+              </div>
+            </div>
+            <div id="refund-message" class="k-mt"></div>
+          </div>`;
+        actions.querySelector('#show-ticket').addEventListener('click', () => { void loadTicket(); });
+        actions.querySelector('#preview').addEventListener('click', previewRefund);
+        actions.querySelector('#cancel').addEventListener('click', cancelFlow);
+      }
+
+      if (status === 'checked_in') {
+        actions.innerHTML = `<div class="k-alert k-alert--success">Admission recorded${booking.checkedInAt ? ' at ' + escapeHtml(when(booking.checkedInAt)) : ''}. This ticket has been used and can no longer be refunded or cancelled.</div>`;
+      }
+      if (status === 'cancelled' || status === 'refunded') {
+        actions.innerHTML = `<div class="k-alert k-alert--info">This booking is ${escapeHtml(status)}${booking.cancelledAt ? ' as of ' + escapeHtml(when(booking.cancelledAt)) : ''}. ${status === 'refunded' ? 'Any refundable amount has been returned by the payment provider.' : ''}</div>`;
+      }
+
+      if (status === 'paid' && ticket) renderTicket();
+
+      function renderTicket() {
+        const zone = page.querySelector('#ticket-zone');
+        zone.innerHTML = `
+          <section class="k-ticket">
+            <div class="k-ticket__head">
+              <div><div style="font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#9fb3cf">Signed admission pass</div><strong style="font-size:1.1rem">${escapeHtml(ticket.eventTitle || eventTitle)}</strong></div>
+              <span class="k-badge k-badge--gold">Keotera Events</span>
+            </div>
+            <div class="k-ticket__body">
+              <img class="k-qr" id="qr-image" alt="Signed ticket QR code" width="200" height="200">
+              <div>
+                <div class="k-summary">
+                  <div class="k-summary__row"><span class="k-muted">Reference</span><strong class="k-ref">${escapeHtml(ticket.reference)}</strong></div>
+                  <div class="k-summary__row"><span class="k-muted">Admits</span><strong>${ticket.quantity} guest${ticket.quantity === 1 ? '' : 's'}</strong></div>
+                  <div class="k-summary__row"><span class="k-muted">Paid</span><strong>${escapeHtml(when(ticket.paidAt))}</strong></div>
+                  <div class="k-summary__row"><span class="k-muted">Venue</span><strong>${escapeHtml(event ? (event.venue || event.city) : '—')}</strong></div>
+                </div>
+                <details class="k-mt"><summary class="k-note">Signed ticket code</summary><div class="k-code k-mt">${escapeHtml(ticket.ticketCode)}</div></details>
+                <button class="k-btn k-btn--outline k-btn--sm k-mt" type="button" id="print-ticket">Print ticket</button>
+              </div>
+            </div>
+          </section>`;
+        try {
+          window.renderTicketQr(zone.querySelector('#qr-image'), ticket.qrDataUrl);
+        } catch {
+          zone.querySelector('#qr-image').replaceWith(Object.assign(document.createElement('div'), { className: 'k-alert k-alert--error', textContent: 'The ticket QR image could not be rendered.' }));
+        }
+        zone.querySelector('#print-ticket').addEventListener('click', () => window.print());
+      }
+    }
+
+    async function pay(paymentToken, button) {
+      const message = page.querySelector('#pay-message');
+      message.innerHTML = '';
+      busy(button, true, 'Processing…');
+      try {
+        booking = await api.payBooking(reference, paymentToken);
+        toast('Payment confirmed. Your ticket is ready.', 'success');
+        await loadTicket(true);
+      } catch (error) {
+        busy(button, false);
+        showError(message, error, 'The payment could not be completed.');
+      }
+    }
+
+    async function loadTicket(force = false) {
+      if (!ticket || force) {
+        try {
+          ticket = await api.getTicket(reference);
+        } catch (error) {
+          const zone = page.querySelector('#ticket-zone');
+          if (zone) showError(zone, error, 'The ticket could not be loaded.');
+          return;
+        }
+      }
+      if (booking.status === 'paid') {
+        render();
+        page.querySelector('#ticket-zone')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    async function previewRefund() {
+      const message = page.querySelector('#refund-message');
+      busy(page.querySelector('#preview'), true, 'Checking…');
+      try {
+        const preview = await api.refundPreview(reference);
+        const label = { full: 'Full refund', partial: 'Partial refund', none: 'No refund' }[preview.policyTier] || 'Refund';
+        message.innerHTML = `<div class="k-alert k-alert--info">
+          <div><strong>${escapeHtml(label)} — ${escapeHtml(money(preview.refundAmountCents))}</strong>
+          <div>${preview.percentage}% of ${escapeHtml(money(preview.amountCents))} for an event starting ${escapeHtml(when(preview.startsAt))}.</div>
+          <div class="k-note" style="margin-top:.35rem">Calculated by the backend refund policy. Cancelling is final.</div></div>
+        </div>`;
+      } catch (error) {
+        showError(message, error, 'The refund preview could not be loaded.');
+      } finally {
+        busy(page.querySelector('#preview'), false);
+      }
+    }
+
+    async function cancelFlow() {
+      const message = page.querySelector('#refund-message') || page.querySelector('#pay-message');
+      if (!window.confirm('Cancel this booking? This cannot be undone.')) return;
+      const button = page.querySelector('#cancel') || page.querySelector('#cancel-pending');
+      busy(button, true, 'Cancelling…');
+      try {
+        booking = await api.cancelBooking(reference);
+        ticket = undefined;
+        toast('The booking was cancelled.', 'success');
+        render();
+      } catch (error) {
+        busy(button, false);
+        showError(message, error, 'The booking could not be cancelled.');
+      }
+    }
+  </script>
+</body>
+</html>

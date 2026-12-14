@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event details · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <a class="k-skip" href="#main">Skip to content</a>
+  <header data-site-header></header>
+
+  <main id="main">
+    <div class="k-container" style="padding-top:1.4rem">
+      <a href="/explore" class="k-note">← Back to all events</a>
+    </div>
+    <div class="k-container" id="page" style="padding-bottom:3rem">
+      <div class="k-detail k-mt">
+        <div class="k-skel" style="height:290px"></div>
+        <div class="k-skel" style="height:340px"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer data-site-footer></footer>
+  <script src="/js/qr.js"></script>
+  <script type="module">
+    import { api, getSession } from '/js/api.js';
+    import { mountChrome, money, when, escapeHtml, coverStyle, statusBadge, toast, busy, showError, qtyControl, wireQty } from '/js/ui.js';
+
+    mountChrome({ active: '/explore' });
+    const page = document.querySelector('#page');
+    const id = new URLSearchParams(window.location.search).get('id');
+
+    if (!id) {
+      page.innerHTML = `<div class="k-alert k-alert--error">No event was specified. <a href="/explore">Browse events</a>.</div>`;
+    } else {
+      let event;
+      try {
+        event = await api.getEvent(id);
+      } catch (error) {
+        page.innerHTML = `<div class="k-panel k-mt"><h1>Event unavailable</h1><p class="k-lede">${escapeHtml(error.message)}</p><a class="k-btn" href="/explore">Browse other events</a></div>`;
+      }
+      if (event) render(event);
+    }
+
+    function render(event) {
+      document.title = `${event.title} · Keotera Event Manager`;
+      const session = getSession();
+      const soldOut = (event.seatsLeft ?? 0) <= 0;
+      const tiers = event.tiers || [];
+      const maxQty = Math.min(10, Math.max(1, event.seatsLeft || 1));
+
+      page.innerHTML = `
+        <div class="k-detail k-mt">
+          <div>
+            <div class="k-banner" style="${coverStyle(event.id)}">
+              <span class="k-badge k-badge--gold" style="align-self:flex-start">${escapeHtml(event.city)}</span>
+              <h1>${escapeHtml(event.title)}</h1>
+              <div class="k-banner__meta">
+                <span>📅 ${escapeHtml(when(event.startsAt))}</span>
+                <span>📍 ${escapeHtml(event.venue || 'Venue to be announced')}</span>
+              </div>
+            </div>
+
+            <div class="k-card k-card__body k-mt">
+              <h3>About this event</h3>
+              <p class="k-muted">${escapeHtml(event.title)} takes place at ${escapeHtml(event.venue || 'a venue to be announced')} in ${escapeHtml(event.city)} on ${escapeHtml(when(event.startsAt))}. ${soldOut ? 'This event is currently sold out — join the waitlist and we will offer you a seat the moment one is released.' : `${event.seatsLeft} of the available seats are still unsold across ${tiers.length} ticket tier${tiers.length === 1 ? '' : 's'}.`}</p>
+              <div class="k-pill-row k-mt">
+                <span class="k-badge">${tiers.length} tier${tiers.length === 1 ? '' : 's'}</span>
+                <span class="k-badge ${soldOut ? 'k-badge--danger' : 'k-badge--paid'}">${soldOut ? 'Sold out' : `${event.seatsLeft} seats left`}</span>
+                <span class="k-badge ${event.status === 'published' ? 'k-badge--published' : 'k-badge--draft'}">${escapeHtml(event.status)}</span>
+              </div>
+            </div>
+
+            <div class="k-card k-card__body k-mt">
+              <h3>Choose your tickets</h3>
+              <p class="k-note">Availability and prices come from the ticketing engine. Your seats are only reserved once you create a booking.</p>
+              <div class="k-stack k-mt" id="tiers">
+                ${tiers.length ? tiers.map((tier) => `
+                  <label class="k-tier${tier.seatsLeft <= 0 ? ' is-soldout' : ''}" data-tier="${escapeHtml(tier.id)}">
+                    <span style="display:flex;gap:.8rem;align-items:center">
+                      <input type="radio" name="tier" value="${escapeHtml(tier.id)}" ${tier.seatsLeft <= 0 ? 'disabled' : ''} ${tier === tiers[0] || (!tiers.some((t) => t.seatsLeft > 0)) ? '' : ''}>
+                      <span>
+                        <span class="k-tier__name">${escapeHtml(tier.name)}</span>
+                        <span class="k-tier__meta" style="display:block">${tier.seatsLeft > 0 ? `${tier.seatsLeft} of ${tier.capacity} seats left` : 'Sold out'} · max ${Math.min(10, tier.seatsLeft || 0)} per booking</span>
+                      </span>
+                    </span>
+                    <span class="k-price">${tier.priceCents === 0 ? 'Free' : money(tier.priceCents)}</span>
+                  </label>`).join('') : '<div class="k-empty"><strong>No ticket tiers yet</strong><p>This event is not open for booking.</p></div>'}
+              </div>
+            </div>
+          </div>
+
+          <aside class="k-stack" style="position:sticky;top:88px">
+            <div class="k-panel">
+              <span class="k-eyebrow">Order summary</span>
+              <div class="k-summary k-mt" id="summary">
+                <div class="k-summary__row"><span class="k-muted">Selected tier</span><strong id="sum-tier">—</strong></div>
+                <div class="k-summary__row"><span class="k-muted">Price each</span><strong id="sum-price">—</strong></div>
+                <div class="k-summary__row"><span class="k-muted">Quantity</span><span id="sum-qty-wrap">${qtyControl(maxQty)}</span></div>
+                <div class="k-summary__row k-summary__row--total"><span>Estimated total</span><span id="sum-total">—</span></div>
+              </div>
+              <p class="k-note k-mt">The server recalculates the amount when your booking is created. Nothing is charged until you pay.</p>
+              <div class="k-stack k-mt">
+                <button class="k-btn k-btn--lg k-btn--block" id="reserve" ${soldOut || !tiers.length ? 'disabled' : ''}>Reserve tickets</button>
+                <button class="k-btn k-btn--outline k-btn--block" id="waitlist" ${soldOut ? '' : 'hidden'}>Join the waitlist</button>
+              </div>
+              <div id="notice" class="k-mt"></div>
+            </div>
+            <div class="k-card k-card__body">
+              <h3 style="font-size:.95rem">Good to know</h3>
+              <ul class="k-timeline k-mt">
+                <li><span>Seats</span><span>Held for 15 minutes after booking.</span></li>
+                <li><span>Refunds</span><span>100% 7+ days out · 50% 2–7 days · none inside 48 hours.</span></li>
+                <li><span>Check-in</span><span>Signed QR ticket issued once payment succeeds.</span></li>
+              </ul>
+            </div>
+          </aside>
+        </div>`;
+
+      const tierInputs = [...page.querySelectorAll('input[name="tier"]')];
+      const available = tierInputs.filter((input) => !input.disabled);
+      const getQty = wireQty(page, () => updateSummary());
+      let selected = available[0];
+
+      function updateSummary() {
+        const tier = tiers.find((t) => t.id === selected?.value);
+        const qty = Number(page.querySelector('[data-qty] input').value) || 1;
+        page.querySelector('#sum-tier').textContent = tier ? tier.name : '—';
+        page.querySelector('#sum-price').textContent = tier ? (tier.priceCents === 0 ? 'Free' : money(tier.priceCents)) : '—';
+        page.querySelector('#sum-total').textContent = tier ? (tier.priceCents === 0 ? 'Free' : money(tier.priceCents * qty)) : '—';
+      }
+
+      function paintSelection() {
+        page.querySelectorAll('.k-tier').forEach((node) => node.classList.toggle('is-selected', node.dataset.tier === selected?.value));
+      }
+
+      if (available.length) {
+        available[0].checked = true;
+        selected = available[0];
+      }
+      tierInputs.forEach((input) => input.addEventListener('change', () => { selected = input; paintSelection(); updateSummary(); }));
+      paintSelection();
+      updateSummary();
+
+      // Cap the quantity by the selected tier's remaining seats.
+      page.querySelectorAll('.k-tier').forEach((node) => node.addEventListener('click', () => {
+        const tier = tiers.find((t) => t.id === node.dataset.tier);
+        const input = page.querySelector('[data-qty] input');
+        if (tier) input.max = String(Math.min(10, tier.seatsLeft));
+      }));
+
+      const notice = page.querySelector('#notice');
+      const reserve = page.querySelector('#reserve');
+      const waitlist = page.querySelector('#waitlist');
+
+      reserve.addEventListener('click', async () => {
+        const tier = tiers.find((t) => t.id === selected?.value);
+        if (!tier) return;
+        const session = getSession();
+        if (!session) {
+          window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+          return;
+        }
+        if (session.user.role !== 'attendee') {
+          notice.innerHTML = `<div class="k-alert k-alert--warn">Bookings can only be created by attendee accounts. You are signed in as ${escapeHtml(session.user.role)}.</div>`;
+          return;
+        }
+        const quantity = Number(page.querySelector('[data-qty] input').value) || 1;
+        busy(reserve, true, 'Reserving…');
+        notice.innerHTML = '';
+        try {
+          const booking = await api.createBooking({ tierId: tier.id, quantity });
+          toast('Seats reserved. Complete payment to confirm.', 'success');
+          window.location.href = `/booking?ref=${encodeURIComponent(booking.reference)}`;
+        } catch (error) {
+          busy(reserve, false);
+          showError(notice, error, 'The booking could not be created.');
+        }
+      });
+
+      waitlist.addEventListener('click', async () => {
+        const tier = tiers.find((t) => t.id === selected?.value) || tiers[0];
+        if (!tier) return;
+        const session = getSession();
+        if (!session) {
+          window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+          return;
+        }
+        if (session.user.role !== 'attendee') {
+          notice.innerHTML = `<div class="k-alert k-alert--warn">Only attendee accounts can join a waitlist.</div>`;
+          return;
+        }
+        const quantity = Number(page.querySelector('[data-qty] input').value) || 1;
+        busy(waitlist, true, 'Joining…');
+        try {
+          const entry = await api.joinWaitlist({ tierId: tier.id, quantity });
+          busy(waitlist, false);
+          notice.innerHTML = `<div class="k-alert k-alert--success">You are on the waitlist for ${escapeHtml(tier.name)} — position ${escapeHtml(entry.position)}. We will offer you seats when they free up. <a href="/offers">View offers</a>.</div>`;
+        } catch (error) {
+          busy(waitlist, false);
+          showError(notice, error, 'Could not join the waitlist.');
+        }
+      });
+    }
+  </script>
+</body>
+</html>

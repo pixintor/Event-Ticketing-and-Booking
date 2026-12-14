@@ -3,17 +3,151 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Event Ticketing</title>
-  <link rel="stylesheet" href="/css/app.css">
+  <title>Keotera Event Manager — Every Event. Seamlessly Managed.</title>
+  <meta name="description" content="Keotera Event Manager — Event Ticketing, booking and check-in for events across Nigeria. Discover events and book in seconds. Every Event. Seamlessly Managed.">
+  <meta name="application-name" content="Keotera Event Manager — Event Ticketing">
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
 </head>
 <body>
-  <main>
-    <h1>Event Ticketing</h1>
-    <p>Book and manage event tickets, or check in assigned staff admissions.</p>
-    <nav>
-      <a href="/docs">API documentation</a>
-      <a href="/checkin">Staff check-in</a>
-    </nav>
+  <a class="k-skip" href="#main">Skip to content</a>
+  <header data-site-header></header>
+
+  <main id="main">
+    <section class="k-hero">
+      <div class="k-container k-hero__inner">
+        <div>
+          <span class="k-hero__badge"><span></span>Keotera Events · Nigeria</span>
+          <h1 class="k-mt">Discover Events.<br><em>Experience More.</em></h1>
+          <p class="k-hero__lede">From Lagos tech meetups to Afrobeats nights and book fairs — find what's on, secure your seat, and carry your ticket in your pocket. Organisers run the whole show from one dashboard.</p>
+          <form class="k-hero__search" id="hero-search" role="search">
+            <label class="k-skip" for="hero-q">Search events</label>
+            <input id="hero-q" name="q" type="search" placeholder="Search events, venues or cities…" autocomplete="off">
+            <button class="k-btn" type="submit">Explore events</button>
+          </form>
+          <div class="k-hero__meta">
+            <div class="k-hero__stat"><strong id="stat-events">—</strong><span>Live events</span></div>
+            <div class="k-hero__stat"><strong id="stat-cities">—</strong><span>Cities</span></div>
+            <div class="k-hero__stat"><strong id="stat-cheapest">—</strong><span>From</span></div>
+          </div>
+        </div>
+        <div class="k-hero__art" aria-hidden="true">
+          <div class="k-hero__stack" id="hero-posters">
+            <div class="k-hero__poster" style="--poster:linear-gradient(135deg,#1a4fd6,#071527)"><small>Lagos · Landmark Centre</small><strong>Lagos Tech Meetup</strong></div>
+            <div class="k-hero__poster k-hero__poster--offset" style="--poster:linear-gradient(135deg,#0f5a72,#062430)"><small>Lagos · Eko Hotel</small><strong>Afrobeats Night</strong></div>
+            <div class="k-hero__poster" style="--poster:linear-gradient(135deg,#7a5212,#241605)"><small>Ibadan · University of Ibadan</small><strong>Ibadan Book Fair</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="k-section">
+      <div class="k-container">
+        <div class="k-between">
+          <div>
+            <span class="k-eyebrow">Upcoming</span>
+            <h2>Events worth leaving the house for</h2>
+            <p class="k-lede">Every listing below is live from the Keotera booking engine — real dates, real venues, real ticket availability.</p>
+          </div>
+          <a class="k-btn k-btn--outline" href="/explore">Browse all events →</a>
+        </div>
+        <div class="k-grid k-mt" id="featured-events">
+          <div class="k-card"><div class="k-skel" style="aspect-ratio:16/9.4;border-radius:0"></div><div style="padding:1rem;display:grid;gap:.5rem"><div class="k-skel" style="height:14px;width:70%"></div><div class="k-skel" style="height:12px;width:40%"></div></div></div>
+          <div class="k-card"><div class="k-skel" style="aspect-ratio:16/9.4;border-radius:0"></div><div style="padding:1rem;display:grid;gap:.5rem"><div class="k-skel" style="height:14px;width:60%"></div><div class="k-skel" style="height:12px;width:45%"></div></div></div>
+          <div class="k-card"><div class="k-skel" style="aspect-ratio:16/9.4;border-radius:0"></div><div style="padding:1rem;display:grid;gap:.5rem"><div class="k-skel" style="height:14px;width:75%"></div><div class="k-skel" style="height:12px;width:35%"></div></div></div>
+        </div>
+        <div id="featured-message" class="k-mt"></div>
+      </div>
+    </section>
+
+    <section class="k-section" style="background:#fff;border-block:1px solid var(--line)">
+      <div class="k-container">
+        <div class="k-center" style="max-width:640px;margin:0 auto 2rem">
+          <span class="k-eyebrow k-eyebrow--gold">How Keotera works</span>
+          <h2>One account. Every event.</h2>
+        </div>
+        <div class="k-grid">
+          <div class="k-card k-card__body">
+            <div style="font-size:1.6rem">◎</div><h3 class="k-mt">Discover</h3>
+            <p class="k-muted">Search by name, city, date or price. Availability comes straight from the ticketing engine, so what you see is what's left.</p>
+          </div>
+          <div class="k-card k-card__body">
+            <div style="font-size:1.6rem">◈</div><h3 class="k-mt">Book &amp; pay</h3>
+            <p class="k-muted">Choose a tier and quantity, hold your seats, then pay. Your booking is confirmed by the server, never by the browser.</p>
+          </div>
+          <div class="k-card k-card__body">
+            <div style="font-size:1.6rem">◉</div><h3 class="k-mt">Show your ticket</h3>
+            <p class="k-muted">Every paid booking issues a signed QR ticket. Staff scan it at the door and check-in is recorded instantly.</p>
+          </div>
+          <div class="k-card k-card__body">
+            <div style="font-size:1.6rem">▤</div><h3 class="k-mt">Run the show</h3>
+            <p class="k-muted">Organisers publish events, add tiers, track bookings and assign staff — all scoped to their own events.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="k-section">
+      <div class="k-container">
+        <div class="k-card" style="overflow:hidden">
+          <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+            <div style="padding:2.4rem">
+              <span class="k-eyebrow">For organisers</span>
+              <h2>Sell out your next event</h2>
+              <p class="k-lede">Publish in minutes, manage ticket tiers and capacity, watch bookings land in real time, and keep door staff moving with QR check-in.</p>
+              <div class="k-row k-mt">
+                <a class="k-btn" href="/register">Create an organiser account</a>
+                <a class="k-btn k-btn--outline" href="/login">Sign in</a>
+              </div>
+            </div>
+            <div style="background:linear-gradient(150deg,#0b1f39,#071527);color:#fff;padding:2.4rem;display:grid;gap:1rem;align-content:center">
+              <div class="k-stat" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)"><span style="color:#9fb3cf">Bookings</span><strong style="color:#fff">Live</strong><small style="color:#9fb3cf">Scoped to your events</small></div>
+              <div class="k-stat" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)"><span style="color:#9fb3cf">Check-in</span><strong style="color:#fff">QR + manual</strong><small style="color:#9fb3cf">Staff assigned per event</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer data-site-footer></footer>
+
+  <script type="module">
+    import { api } from '/js/api.js';
+    import { mountChrome, eventCard, money, showError } from '/js/ui.js';
+
+    mountChrome({ active: '/' });
+
+    document.querySelector('#hero-search').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const q = document.querySelector('#hero-q').value.trim();
+      window.location.href = q ? `/explore?q=${encodeURIComponent(q)}` : '/explore';
+    });
+
+    const grid = document.querySelector('#featured-events');
+    const message = document.querySelector('#featured-message');
+
+    try {
+      const { events = [] } = await api.listEvents({ sort: 'date' });
+      document.querySelector('#stat-events').textContent = String(events.length);
+      document.querySelector('#stat-cities').textContent = String(new Set(events.map((e) => e.city)).size);
+      const prices = events.map((e) => e.minPriceCents).filter((p) => typeof p === 'number');
+      document.querySelector('#stat-cheapest').textContent = prices.length ? money(Math.min(...prices)) : '—';
+
+      if (!events.length) {
+        grid.innerHTML = `<div class="k-empty" style="grid-column:1/-1">
+          <strong>No published events yet</strong>
+          <p>Once an organiser publishes an event it appears here automatically.</p>
+          <a class="k-btn k-btn--outline" href="/organizer">Open the organiser dashboard</a>
+        </div>`;
+      } else {
+        grid.innerHTML = events.slice(0, 6).map(eventCard).join('');
+      }
+    } catch (error) {
+      grid.innerHTML = '';
+      showError(message, error, 'Events could not be loaded.');
+    }
+  </script>
 </body>
 </html>

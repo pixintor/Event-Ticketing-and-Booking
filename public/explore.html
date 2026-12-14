@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explore events · Keotera Event Manager</title>
+  <meta name="description" content="Search and filter live events across Nigeria — by date, city, price and availability.">
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <a class="k-skip" href="#main">Skip to content</a>
+  <header data-site-header></header>
+
+  <main id="main">
+    <section style="background:linear-gradient(160deg,#071527,#0b2545);color:#fff;padding:44px 0">
+      <div class="k-container">
+        <span class="k-eyebrow" style="color:var(--gold-400)">Explore</span>
+        <h1 style="color:#fff;margin-bottom:.35rem">Find your next event</h1>
+        <p style="color:#c3d2e8;max-width:60ch;margin:0">Search live events and filter by city, date, price and availability. Results come directly from the ticketing backend.</p>
+      </div>
+    </section>
+
+    <section class="k-section k-section--tight">
+      <div class="k-container">
+        <form class="k-filterbar" id="filters">
+          <div class="k-field">
+            <label class="k-label" for="q">Search</label>
+            <input class="k-input" id="q" name="q" type="search" placeholder="Event name or venue">
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="city">City</label>
+            <input class="k-input" id="city" name="city" list="city-options" placeholder="Any city">
+            <datalist id="city-options"></datalist>
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="from">From</label>
+            <input class="k-input" id="from" name="from" type="date">
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="to">To</label>
+            <input class="k-input" id="to" name="to" type="date">
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="maxPrice">Max price (₦)</label>
+            <input class="k-input" id="maxPrice" name="maxPrice" type="number" min="0" step="100" placeholder="Any">
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="sort">Sort by</label>
+            <select class="k-select" id="sort" name="sort">
+              <option value="date">Soonest first</option>
+              <option value="price">Lowest price</option>
+              <option value="availability">Most seats left</option>
+            </select>
+          </div>
+          <div class="k-field">
+            <label class="k-label" for="onlyAvailable">Availability</label>
+            <select class="k-select" id="onlyAvailable" name="onlyAvailable">
+              <option value="">All events</option>
+              <option value="true">With seats left</option>
+            </select>
+          </div>
+          <div class="k-row" style="grid-column:1/-1">
+            <button class="k-btn" type="submit" id="apply">Apply filters</button>
+            <button class="k-btn k-btn--outline" type="reset" id="reset">Clear</button>
+            <span class="k-note" id="result-count"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="k-section" style="padding-top:0">
+      <div class="k-container">
+        <div class="k-grid" id="events"></div>
+        <div class="k-mt" id="message"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer data-site-footer></footer>
+
+  <script type="module">
+    import { api } from '/js/api.js';
+    import { mountChrome, eventCard, showError, escapeHtml } from '/js/ui.js';
+
+    mountChrome({ active: '/explore' });
+
+    const form = document.querySelector('#filters');
+    const grid = document.querySelector('#events');
+    const message = document.querySelector('#message');
+    const count = document.querySelector('#result-count');
+    const initial = new URLSearchParams(window.location.search);
+
+    for (const [key, value] of initial) {
+      const field = form.elements.namedItem(key);
+      if (field) field.value = key === 'maxPrice' ? String(Number(value) / 100) : value;
+    }
+
+    function criteria() {
+      const maxPrice = form.elements.maxPrice.value.trim();
+      return {
+        q: form.elements.q.value.trim() || undefined,
+        city: form.elements.city.value.trim() || undefined,
+        from: form.elements.from.value || undefined,
+        to: form.elements.to.value || undefined,
+        maxPriceCents: maxPrice === '' ? undefined : Math.round(Number(maxPrice) * 100),
+        onlyAvailable: form.elements.onlyAvailable.value === 'true' ? 'true' : undefined,
+        sort: form.elements.sort.value,
+      };
+    }
+
+    function syncUrl(query) {
+      const url = new URL(window.location.href);
+      url.search = '';
+      for (const [key, value] of Object.entries(query)) {
+        if (value !== undefined && value !== '') url.searchParams.set(key, String(value));
+      }
+      window.history.replaceState({}, '', url);
+    }
+
+    let requestId = 0;
+    async function load() {
+      const id = ++requestId;
+      const query = criteria();
+      syncUrl({ ...query, maxPriceCents: undefined, maxPrice: form.elements.maxPrice.value.trim() || undefined });
+      grid.innerHTML = '<div class="k-skel" style="height:280px"></div><div class="k-skel" style="height:280px"></div><div class="k-skel" style="height:280px"></div>';
+      message.innerHTML = '';
+      try {
+        const { events = [] } = await api.listEvents(query);
+        if (id !== requestId) return;
+        count.textContent = `${events.length} event${events.length === 1 ? '' : 's'}`;
+        const cities = [...new Set(events.map((e) => e.city))].sort();
+        document.querySelector('#city-options').innerHTML = cities.map((c) => `<option value="${escapeHtml(c)}"></option>`).join('');
+        grid.innerHTML = events.length
+          ? events.map(eventCard).join('')
+          : `<div class="k-empty" style="grid-column:1/-1"><strong>No events match those filters</strong><p>Try a different city, a wider date range or clear the filters.</p><button class="k-btn k-btn--outline" type="button" onclick="document.querySelector('#reset').click()">Clear filters</button></div>`;
+      } catch (error) {
+        if (id !== requestId) return;
+        grid.innerHTML = '';
+        count.textContent = '';
+        showError(message, error, 'Events could not be loaded.');
+      }
+    }
+
+    form.addEventListener('submit', (event) => { event.preventDefault(); load(); });
+    form.addEventListener('reset', () => { setTimeout(load, 0); });
+    document.querySelector('#sort').addEventListener('change', load);
+    document.querySelector('#onlyAvailable').addEventListener('change', load);
+    load();
+  </script>
+</body>
+</html>

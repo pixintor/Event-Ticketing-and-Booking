@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff check-in · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <div data-dash></div>
+  <script src="/js/jsQR.js"></script>
+  <script type="module">
+    import { api } from '/js/api.js';
+    import { requireSession, mountDashboard, content, when, escapeHtml, showError, toast } from '/js/ui.js';
+
+    const session = requireSession(['staff']);
+    if (session) {
+      mountDashboard({ role: 'staff', title: 'Check-in console', subtitle: `Door staff · ${session.user.email}`, active: '/staff' });
+      start();
+    }
+
+    function start() {
+      const root = content();
+      root.innerHTML = `
+        <section class="k-card k-card__body">
+          <div class="k-between">
+            <div><h2 style="font-size:1.15rem;margin:0">Which event are you working?</h2><div class="k-note">Check-in is validated against the event on the server. You must be assigned to it.</div></div>
+            <a class="k-btn k-btn--outline k-btn--sm" href="/staff" id="reload-events">Refresh events</a>
+          </div>
+          <div class="k-grid-2 k-mt">
+            <div class="k-field"><label class="k-label" for="event-select">Published events</label><select class="k-select" id="event-select"><option value="">Loading events…</option></select></div>
+            <div class="k-field"><label class="k-label" for="event-id">Or paste an event id</label><input class="k-input" id="event-id" placeholder="evt_…"></div>
+          </div>
+        </section>
+
+        <section class="k-split">
+          <div class="k-card k-card__body">
+            <h2 style="font-size:1.15rem">Scan a ticket</h2>
+            <p class="k-note">Point the camera at the QR code on the attendee's ticket. Nothing is decoded on the server side until you scan.</p>
+            <div class="k-scanner k-mt" id="scanner">
+              <video id="camera" playsinline muted hidden></video>
+              <div class="k-scanner__frame" id="frame" hidden></div>
+              <div style="position:absolute;inset:0;display:grid;place-items:center;color:#9fb3cf" id="scanner-hint">Camera is off</div>
+            </div>
+            <div class="k-row k-mt">
+              <button class="k-btn" id="start-camera" type="button">Start camera</button>
+              <button class="k-btn k-btn--outline" id="stop-camera" type="button" disabled>Stop camera</button>
+            </div>
+            <div id="scan-message" class="k-mt"></div>
+
+            <hr class="k-divider">
+            <h3 id="manual">Manual ticket reference</h3>
+            <form class="k-inline" id="manual-form">
+              <div class="k-field"><label class="k-label" for="ticket-code">Signed ticket code</label><input class="k-input" id="ticket-code" required autocomplete="off" placeholder="Paste the ticket code"></div>
+              <button class="k-btn" type="submit" id="manual-submit">Check in</button>
+            </form>
+            <p class="k-note k-mt">Manual entry accepts the signed ticket code (the string under the QR). The booking reference alone is not a valid code.</p>
+          </div>
+
+          <div class="k-stack">
+            <div class="k-checkin-result" id="result">
+              <strong>Waiting for a ticket</strong>
+              <p class="k-note" style="margin:.35rem 0 0">Scan or paste a ticket code to check admission.</p>
+            </div>
+            <div class="k-card k-card__body">
+              <h3 style="font-size:.95rem">Guests per event</h3>
+              <div class="k-note" id="event-info">Choose an event to see its details.</div>
+            </div>
+          </div>
+        </section>`;
+
+      const select = root.querySelector('#event-select');
+      const manualEventId = root.querySelector('#event-id');
+      const result = root.querySelector('#result');
+      const scanMessage = root.querySelector('#scan-message');
+      const eventInfo = root.querySelector('#event-info');
+      let events = [];
+
+      api.listEvents({ sort: 'date' }).then(({ events: list = [] }) => {
+        events = list;
+        select.innerHTML = list.length
+          ? `<option value="">Select an event…</option>${list.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.title)} · ${escapeHtml(when(e.startsAt, { dateOnly: true }))}</option>`).join('')}`
+          : '<option value="">No published events</option>';
+      }).catch((error) => { select.innerHTML = `<option value="">Events unavailable</option>`; showError(scanMessage, error, 'Events could not be loaded.'); });
+
+      select.addEventListener('change', () => {
+        const event = events.find((e) => e.id === select.value);
+        eventInfo.innerHTML = event
+          ? `<strong>${escapeHtml(event.title)}</strong><div>${escapeHtml(when(event.startsAt))}</div><div>${escapeHtml(event.venue || '')}, ${escapeHtml(event.city)}</div><div>${event.seatsLeft} seats left</div>`
+          : 'Choose an event to see its details.';
+      });
+
+      function chosenEventId() {
+        return manualEventId.value.trim() || select.value;
+      }
+
+      function setResult(kind, title, detail) {
+        result.className = `k-checkin-result ${kind === 'ok' ? 'is-ok' : kind === 'bad' ? 'is-bad' : ''}`;
+        result.innerHTML = `<strong>${escapeHtml(title)}</strong><div class="k-note" style="margin:.35rem 0 0">${detail}</div>`;
+      }
+
+      let inFlight = false;
+      async function checkIn(ticketCode, source) {
+        if (inFlight) return;
+        const eventId = chosenEventId();
+        if (!eventId) { setResult('bad', 'Choose an event first', 'Select the event you are working or paste its id.'); return; }
+        const code = String(ticketCode || '').trim();
+        if (!code) { setResult('bad', 'No ticket code', 'Scan a QR code or paste the signed ticket code.'); return; }
+        inFlight = true;
+        setResult('', 'Checking…', 'Validating the ticket with the server.');
+        try {
+          const admitted = await api.checkIn({ eventId, ticketCode: code });
+          setResult('ok', 'Admission confirmed', `Reference <span class="k-ref">${escapeHtml(admitted.reference)}</span> checked in at ${escapeHtml(when(admitted.checkedInAt))}.`);
+          toast('Guest admitted.', 'success');
+          if (source === 'camera') stopCamera(); else root.querySelector('#ticket-code').value = '';
+        } catch (error) {
+          const friendly = {
+            ALREADY_CHECKED_IN: 'This ticket has already been used.',
+            WRONG_EVENT: 'This ticket belongs to a different event.',
+            FORBIDDEN: 'You are not assigned to this event.',
+            INVALID_TICKET: 'That code is not a valid ticket.',
+            RATE_LIMITED: 'Too many scans — wait a moment.',
+          }[error.code];
+          setResult('bad', friendly || 'Ticket rejected', escapeHtml(error.message));
+        } finally {
+          inFlight = false;
+        }
+      }
+
+      root.querySelector('#manual-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        checkIn(root.querySelector('#ticket-code').value, 'manual');
+      });
+
+      /* ------------------------------ camera ------------------------------ */
+      const video = root.querySelector('#camera');
+      const frame = root.querySelector('#frame');
+      const hint = root.querySelector('#scanner-hint');
+      const startButton = root.querySelector('#start-camera');
+      const stopButton = root.querySelector('#stop-camera');
+      const canvas = document.createElement('canvas');
+      let context = null;
+      try {
+        context = canvas.getContext('2d', { willReadFrequently: true });
+      } catch {
+        context = null; // no 2D canvas in this context: manual entry still works
+      }
+      let stream;
+      let raf;
+      let scanning = false;
+
+      function stopCamera() {
+        scanning = false;
+        if (raf) cancelAnimationFrame(raf);
+        raf = undefined;
+        if (stream) for (const track of stream.getTracks()) track.stop();
+        stream = undefined;
+        video.srcObject = null;
+        video.hidden = true;
+        frame.hidden = true;
+        hint.hidden = false;
+        hint.textContent = 'Camera is off';
+        startButton.disabled = false;
+        stopButton.disabled = true;
+      }
+
+      function scanFrame() {
+        if (!scanning) return;
+        if (!context) { stopCamera(); scanMessage.innerHTML = '<div class="k-alert k-alert--warn">This browser cannot decode camera frames. Enter the ticket code manually.</div>'; return; }
+        if (video.readyState >= 2 && video.videoWidth > 0) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const image = context.getImageData(0, 0, canvas.width, canvas.height);
+          const found = window.jsQR?.(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' });
+          if (found?.data) {
+            scanning = false;
+            if (raf) cancelAnimationFrame(raf);
+            raf = undefined;
+            stopCamera();
+            checkIn(found.data, 'camera');
+            return;
+          }
+        }
+        raf = requestAnimationFrame(scanFrame);
+      }
+
+      startButton.addEventListener('click', async () => {
+        if (!chosenEventId()) { setResult('bad', 'Choose an event first', 'Select the event you are working before scanning.'); return; }
+        if (!context) { scanMessage.innerHTML = '<div class="k-alert k-alert--warn">Camera scanning is unavailable in this browser. Enter the signed ticket code manually below.</div>'; return; }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          scanMessage.innerHTML = '<div class="k-alert k-alert--warn">Camera access is unavailable in this browser context. Use HTTPS or localhost, or enter the ticket code manually.</div>';
+          return;
+        }
+        scanMessage.innerHTML = '';
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
+          video.srcObject = stream;
+          video.hidden = false;
+          await video.play();
+          frame.hidden = false;
+          hint.hidden = true;
+          startButton.disabled = true;
+          stopButton.disabled = false;
+          scanning = true;
+          raf = requestAnimationFrame(scanFrame);
+        } catch (error) {
+          stopCamera();
+          const reason = error?.name === 'NotAllowedError' ? 'Camera permission was denied.' : error?.name === 'NotFoundError' ? 'No camera was found.' : 'The camera could not be started.';
+          scanMessage.innerHTML = `<div class="k-alert k-alert--warn">${escapeHtml(reason)} Use HTTPS or localhost, or enter the ticket code manually.</div>`;
+        }
+      });
+
+      stopButton.addEventListener('click', () => { stopCamera(); toast('Camera stopped.'); });
+      window.addEventListener('pagehide', stopCamera);
+    }
+  </script>
+</body>
+</html>

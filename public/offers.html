@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waitlist & offers · Keotera Event Manager</title>
+  <meta name="theme-color" content="#071527">
+  <link rel="stylesheet" href="/css/keotera.css">
+  <script>window.KEOTERA_CONFIG = { apiBaseUrl: '/api' };</script>
+</head>
+<body>
+  <div data-dash></div>
+  <script type="module">
+    import { api } from '/js/api.js';
+    import { requireSession, mountDashboard, content, when, escapeHtml, statusBadge, showError, busy, toast } from '/js/ui.js';
+
+    const session = requireSession(['attendee']);
+    if (session) {
+      mountDashboard({
+        role: 'attendee',
+        title: 'Waitlist & offers',
+        subtitle: 'Seats released from cancellations are offered to the waitlist, first come first served.',
+        active: '/offers',
+      });
+      const root = content();
+      root.innerHTML = `<div id="offers"></div><div id="message"></div>`;
+      const host = root.querySelector('#offers');
+      const message = root.querySelector('#message');
+
+      async function load() {
+        host.innerHTML = '<div class="k-skel" style="height:120px"></div>';
+        try {
+          const { offers = [] } = await api.listOffers();
+          if (!offers.length) {
+            host.innerHTML = `<div class="k-card k-card__body">${'<div class="k-empty"><strong>No waitlist offers right now</strong><p>Join a waitlist from any sold-out event and your offer will appear here the moment a seat is released.</p><a class="k-btn" href="/explore">Find events</a></div>'}</div>`;
+            return;
+          }
+          host.innerHTML = `<div class="k-tablewrap k-tablewrap--scroll"><table class="k-table">
+            <thead><tr><th>Offer</th><th>Ticket tier</th><th>Quantity</th><th>Status</th><th>Expires</th><th></th></tr></thead>
+            <tbody>${offers.map((offer) => `<tr>
+              <td class="k-ref">${escapeHtml(offer.id.slice(0, 10))}…</td>
+              <td class="k-ref">${escapeHtml(offer.tierId.slice(0, 12))}…</td>
+              <td>${offer.quantity}</td>
+              <td>${statusBadge(offer.status)}</td>
+              <td class="k-nowrap k-note">${escapeHtml(when(offer.expiresAt))}</td>
+              <td>${offer.status === 'offered' ? `<button class="k-btn k-btn--sm" data-accept="${escapeHtml(offer.id)}">Accept offer</button>` : '<span class="k-note">—</span>'}</td>
+            </tr>`).join('')}</tbody></table></div>`;
+
+          host.querySelectorAll('[data-accept]').forEach((button) => {
+            button.addEventListener('click', async () => {
+              busy(button, true, 'Accepting…');
+              try {
+                const booking = await api.acceptOffer(button.dataset.accept);
+                toast('Offer accepted — your seats are reserved.', 'success');
+                window.location.href = `/booking?ref=${encodeURIComponent(booking.reference)}`;
+              } catch (error) {
+                busy(button, false);
+                showError(message, error, 'The offer could not be accepted.');
+                load();
+              }
+            });
+          });
+        } catch (error) {
+          host.innerHTML = '';
+          showError(message, error, 'Your offers could not be loaded.');
+        }
+      }
+      load();
+    }
+  </script>
+</body>
+</html>
