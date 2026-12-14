@@ -911,3 +911,276 @@ The two remaining failures are HTTP static-file tests:
 - Serving an extensionless path as its .html page.
 
 Both return 404 because the working repository does not contain the expected public HTML files. These remain frontend/static asset integration issues, not Build 8 refund or waitlist service failures.
+
+## Build 9 — Signed QR Ticketing and Secure Staff Check-in
+
+### Objective
+
+*Evidence: `docs/build-9.md`, `git diff 2391bc9..0b4540f`.*
+
+Build 9 turns a paid booking into an admittance credential and adds the door
+workflow that consumes it. Builds 1–8 ended at "the attendee has paid and holds
+a confirmed booking"; from Build 9 that same booking also yields a signed ticket
+token and a QR image, and a Staff account assigned to the event can exchange a
+valid code for exactly one check-in.
+
+The build is additive against the existing booking, payment, refund and waitlist
+flows. It adds one read-only projection over an existing booking
+(`GET /api/bookings/:reference/ticket`) and exactly one new write path
+(`POST /api/checkin`). No earlier endpoint changed its contract.
+
+### Implementation
+
+**Signed ticket tokens.** `src/lib/ticketToken.js` (new, 106 lines) issues and
+verifies an HS256 token with `createHmac('sha256', secret)` from `node:crypto`.
+The header is `{ alg: 'HS256', typ: 'TICKET' }`; the payload is `{ ref, iat }`
+and nothing else. Verification is strict: at most 8192 characters, exactly three
+non-empty dot-separated segments, base64url round-trip equality on every
+segment (so no non-canonical encoding is accepted), `alg`/`typ` pinned, a
+32-byte signature compared with `timingSafeEqual`, and a payload whose key set
+must be exactly `iat,ref` decoded with a fatal UTF-8 decoder.
+
+**Ticket issuance and retrieval.** `bookingService.getTicket(actorId, reference)`
+(`src/services/bookingService.js:153`) resolves the booking through the existing
+ownership helper, refuses anything that is not `paid` with `INVALID_STATE`, and
+signs `ref` with an `iat` derived from `paidAt ?? createdAt`, so the code is
+stable across reads rather than re-issued per request.
+
+**QR generation and display.** The PNG is rendered server-side with the
+`qrcode` package (`toDataURL`, error-correction `M`, margin 2, 320 px) and
+returned as `qrDataUrl`. The browser never encodes or signs anything:
+`public/js/qr.js` only assigns the data URL to an `<img>`, and rejects anything
+that is not `data:image/png;base64,…`. `public/tickets.html` +
+`public/js/tickets.js` take a booking reference and attendee access token and
+display the reference, quantity, ticket code and QR.
+
+**Staff authentication and assignment restrictions.** `POST /api/checkin` sits
+behind the existing `requireRole(['staff'])` guard, so role and account status
+come from the verified access token plus the database row. Inside the request,
+`checkinService.checkIn` additionally requires
+`repository.isStaffAssignedToEvent(staffUserId, eventId)` before any write.
+Build 9 also added `POST /api/staff/:staffId/events/:eventId`
+(`staffService.assignStaffToEvent`), which only permits an active Organizer to
+assign an active Staff account that they created to an event that they own.
+
+**Camera-based QR scanning.** `public/js/checkin.js` requests
+`getUserMedia({ video: { facingMode: { ideal: 'environment' } } })`, draws video
+frames to a canvas and decodes them with the vendored `public/js/jsQR.js`
+bundle. A single in-flight guard prevents re-submission while a check-in request
+is pending; a generation counter discards frames that belong to a stopped
+camera; `stopCamera()` stops every media track, and a `pagehide` listener does
+the same when the page closes.
+
+**Manual entry fallback.** The same page exposes a paste field that submits
+through the identical `submitTicketCode()` path, so a denied permission, a
+missing camera or an insecure non-localhost context degrades to manual entry
+rather than a dead end.
+
+**Server-side validation.** The backend, never the browser, decides admission:
+the signature is verified first, then the booking is loaded, its `event_id` must
+match the submitted `eventId`, the Staff assignment is re-checked, and the
+booking status in the database is the final authority.
+
+**Rejection paths.** Forged, edited or malformed codes → `INVALID_TICKET`;
+a booking that does not exist → `INVALID_TICKET`; a code for another event →
+`WRONG_EVENT`; a Staff account not assigned to the event → `FORBIDDEN`; a second
+scan → `ALREADY_CHECKED_IN` with the first check-in time; cancelled or refunded
+bookings → `INVALID_STATE`; an unpaid booking → `INVALID_STATE`.
+
+**Atomic protection against concurrent duplicate check-ins.** SQLite performs a
+single conditional statement —
+`UPDATE bookings SET status = 'checked_in', … WHERE reference = ? AND event_id = ?
+AND status = 'paid'` — and treats `changes === 1` as the win, so two simultaneous
+requests can never both be admitted. The memory repository offers the same
+single-winner contract because its check-and-set contains no `await`.
+
+**Security headers and rate limiting.** `src/http/securityHeaders.js` returns a
+CSP (`default-src 'self'`, `script-src 'self'` with no inline scripts,
+`object-src 'none'`, `frame-ancestors 'none'`, `img-src 'self' data:` for the QR
+image), `x-content-type-options: nosniff` and `referrer-policy: no-referrer`;
+`src/http/app.js` applies them to JSON and static responses alike.
+`src/lib/rateLimit.js` is a fixed-window limiter with a bounded `Map`
+(`maxEntries` 10 000, expired entries purged, oldest evicted), consumed for
+`/api/auth/login` and `/api/checkin` keyed on `request.socket.remoteAddress`
+rather than a spoofable forwarding header, answering `429` with `Retry-After`.
+
+**CI.** `.github/workflows/ci.yml` runs on every `push` and `pull_request`:
+Node 22, `npm ci`, `npm test`, with separate test-only secrets supplied by the
+workflow environment.
+
+**New runtime dependencies.** Build 9 added exactly two: `qrcode` (server-side
+PNG rendering) and `jsqr` (vendored into `public/js/jsQR.js` for the browser).
+
+### Architecture and security
+
+The build follows the existing layering instead of bypassing it: pure helpers in
+`src/lib` (`ticketToken`, `rateLimit`), domain rules and errors in
+`src/domain`, orchestration in `src/services` (`checkinService`,
+`bookingService.getTicket`, `staffService.assignStaffToEvent`),
+persistence in both repositories (`findBookingByReference`,
+`checkInBooking`, `isStaffAssignedToEvent`), thin guarded routes in
+`src/http/routes.js`, transport concerns (headers, limits, status mapping) in
+`src/http/app.js`, and static pages that talk to the same JSON API with a
+Bearer token. Both the memory and SQLite repositories implement the new methods,
+so the in-process and on-disk behaviour stay aligned.
+
+Security decisions recorded by this build:
+
+- The ticket secret is a separate environment variable from the access-token
+  secret; production startup rejects a missing or shorter-than-32-character
+  `TICKET_TOKEN_SECRET`, and startup rejects the two secrets being equal
+  (`src/config.js`). Development falls back to clearly-labelled local defaults.
+- The QR payload carries only a booking reference and an issued-at timestamp —
+  no name, email, tier or price.
+- A valid signature is necessary but not sufficient: status, event and Staff
+  assignment are all re-read from the database at check-in, so a leaked code for
+  a cancelled or already-used booking still does not admit anyone.
+- Check-in is the only new write, and it is protected three ways: role guard,
+  event-assignment check, and a conditional `UPDATE` that makes the second
+  concurrent request lose.
+- The rate limiter is process-local by design and documented as such; behind
+  several instances it must be replaced or supplemented at the proxy layer.
+
+### Files changed
+
+From `git diff --stat 2391bc9..0b4540f` (development tip → Build 9 tip):
+39 files, 12 810 insertions, 6 deletions. The new files carry most of the
+feature; the modified files are the wiring points (config, HTTP app and
+routes, services, repositories, schema, OpenAPI) plus the expanded tests and
+documentation.
+
+New — backend: `src/lib/ticketToken.js` (106), `src/lib/rateLimit.js` (47),
+`src/http/securityHeaders.js` (17), `src/services/checkinService.js` (83).
+
+New — frontend: `public/checkin.html` (39), `public/js/checkin.js` (193),
+`public/tickets.html` (31), `public/js/tickets.js` (27), `public/js/qr.js` (11),
+`public/js/jsQR.js` (10 102, vendored), `public/js/jsQR.LICENSE` (202, vendored),
+`public/index.html` (19), `public/docs.html` (18), `public/js/docs.js` (7),
+`public/css/app.css` (12).
+
+New — CI and docs: `.github/workflows/ci.yml` (20), `docs/demo-guide.md` (42),
+`docs/security-checklist.md` (40), `docs/ai-log.md` (56).
+
+New — tests: `test/build9.test.js` (122), `test/checkinBrowser.test.js` (327),
+`test/ticketToken.test.js` (29).
+
+Modified: `src/config.js` (+34, secret separation and limits),
+`src/http/app.js` (+41/−2, headers and rate limiting),
+`src/http/routes.js` (+38/−1, `/ticket`, `/checkin`,
+`/api/staff/:staffId/invitation`, `/api/staff/:staffId/events/:eventId`),
+`src/services/bookingService.js` (+35, `getTicket`),
+`src/services/staffService.js` (+82, invitation renewal and assignment),
+`src/repositories/sqlite.js` (+10), `src/repositories/memory.js` (+17),
+`src/db/schema.sql` (+3/−1, `checked_in_at`, `checked_in_by`),
+`src/db/connection.js` (+6, migration of those columns),
+`src/http/openapi.js` (+117/−1), `src/server.js` (+26/−1),
+`test/api.test.js` (+220), `test/staffService.test.js` (+248),
+`test/openapi.test.js` (+38), `package.json` (+4), `package-lock.json` (+330),
+`.env.example` (+11).
+
+### Testing and verification
+
+**Runtime used for the checks below:** Node.js v22.22.3, npm 10.9.8 (the
+sandbox that performed this review). Earlier Build 8 entries in this log record
+the developer's machine at Node.js v22.23.5 / npm 10.9.9. The project requires
+Node ≥ 22.13 because it uses the built-in `node:sqlite`.
+
+**Executed by me while writing this entry:** `test/ticketToken.test.js` →
+3 tests, 3 passed, 0 failed (this file needs no third-party dependency).
+
+**Executed earlier in the same review session, on a tree containing the Build 9
+code and tests unchanged:** the full suite under
+`node --disable-warning=ExperimentalWarning --test --test-reporter=spec` →
+485 tests, 87 suites, 485 passed, 0 failed, 0 skipped. That figure belongs to
+the later Build 10 tree: every Build 9 test file is present there unchanged
+except `test/openapi.test.js`, which Build 10 extended, and the total includes
+Build 10's own new suites. It must not be read as the Build 9 test count.
+
+**Not executed in this session:** a full-suite run of the Build 9 commit itself.
+`test/build9.test.js`, `test/checkinBrowser.test.js` and `test/api.test.js`
+import the `qrcode`/`jsqr` packages, `node_modules` was not present in this
+environment, and installing dependencies was out of scope for this task.
+
+**CI — independent verification, performed by GitHub, not by an AI tool:**
+workflow run `48415291195` on `feature/build-9-qr-checkin-security` at commit
+`0b4540f` (trigger: push). Result: **completed / success**; job `test` 12 s.
+Two later Build 10 runs on the same workflow are also `success`
+(`48471949157`, `48559468335`), which shows the Build 9 tests keep passing
+alongside Build 10.
+
+**Focused coverage present in the repository** (names taken from the committed
+test files, not from a report): `test/build9.test.js` — rejecting a reused
+access-token secret, admitting paid tickets and rejecting duplicate,
+wrong-event, cancelled and refunded tickets, exactly one SQLite simultaneous
+check-in, unassigned Staff rejected, bounded IP rate limiting and security
+headers. `test/ticketToken.test.js` — valid token, malformed/modified/forged
+tokens, payload contains only reference and issued-at.
+`test/checkinBrowser.test.js` — real QR decoding of a generated matrix,
+single submission while a request is pending, no resubmission of a repeated
+frame, permission denial with manual fallback, camera-track release on stop and
+on page close, undecodable frames ignored, manual entry showing backend
+rejection.
+
+**Repository coverage.** `test/build9.test.js` exercises the service and
+check-in logic against `createMemoryRepository` and uses
+`createSqliteRepository` for the simultaneous-scan test, so the single-winner
+rule is proven on the real database, not only in memory. Dashboard-era tests are
+out of scope for this build.
+
+**Browser QR-scanning tests.** These are `node:vm` tests with a hand-written DOM
+stub and a genuine jsQR decode of pixels produced by `qrcode` — they are not
+headless-browser (Playwright/Puppeteer) tests, and no real camera or real
+`getUserMedia` is involved. They are strong evidence for the script logic and
+weak evidence for actual browser behaviour.
+
+**Previously failing tests.** The two failures recorded under Build 8 were HTTP
+static-file tests (`/` and `/docs` returning 404). Build 9 added
+`public/index.html` and `public/docs.html`, which is why the later full-suite
+run is clean.
+
+### Outstanding issues
+
+1. `git diff --check` over the Build 9 range exits 2 with a single warning:
+   `public/js/jsQR.LICENSE:202: new blank line at EOF.` The vendored licence
+   text is byte-correct; the file merely ends with an extra empty line. Fixing
+   it means removing the final blank line only — no licence wording changes.
+   Recorded here rather than silently corrected.
+2. `POST /api/staff/:staffId/invitation` is implemented, guarded and covered by
+   `test/api.test.js`, but it is absent from `docs/openapi.json` and from
+   `docs/api-examples.md`. The route-completeness test asserts a hardcoded list,
+   so it does not detect the gap. This is a documentation defect carried into
+   the next build.
+3. No real-browser end-to-end test exists; camera behaviour is verified by
+   simulation only.
+4. The rate limiter is process-local and cannot coordinate multiple instances.
+5. Rotating `TICKET_TOKEN_SECRET` invalidates every previously issued code;
+   this is documented in `docs/security-checklist.md` but needs an operational
+   window.
+6. `docs/build-9.md`'s AI prompt says "no outside packages", while the build
+   added `qrcode` and `jsqr`. The prompt also instructs the use of a vendored
+   encoder, so the course brief is internally inconsistent rather than the
+   implementation being wrong.
+7. No audit trail beyond `bookings.checked_in_by` / `checked_in_at`; failed
+   check-in attempts are not logged.
+
+### Completion status
+
+Three separate conclusions:
+
+- **Implementation-complete: yes.** Every capability listed in
+  `docs/build-9.md` exists in `0b4540f` and is wired through the existing
+  layers: signed tokens, ticket retrieval and QR display, Staff-only check-in
+  with assignment enforcement, camera scanning with a manual fallback, the
+  rejection matrix, atomic duplicate protection, security headers, rate
+  limiting and CI. Evidence is the file inventory under "Files changed".
+- **Independently verified: partly.** The CI run `48415291195` is real,
+  external, and green at the Build 9 commit. A dependency-free test file was
+  re-run during this review and passed. A full local suite run of the Build 9
+  commit was not performed in this environment, and the browser tests are
+  simulations, so "verified" here means CI-verified plus a green later full
+  suite, not "every check independently reproduced on this branch".
+- **Ready for integration review: yes, with the caveats above.** The two
+  documentation defects (items 1 and 2) are cosmetic and do not affect runtime
+  behaviour, but the licence whitespace warning will keep `git diff --check`
+  red until it is fixed, and the missing OpenAPI entry means the API surface is
+  under-documented by one endpoint.
