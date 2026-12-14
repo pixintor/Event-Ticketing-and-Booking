@@ -1,0 +1,125 @@
+
+<!-- ==============================
+     PUBLIC HEADER
+================================ -->
+<header class="site-header">
+    <div class="container header-container">
+
+        <a href="/" class="brand">
+            <span class="brand-icon">E</span>
+            <span class="brand-name">Event<span>Hub</span></span>
+        </a>
+
+        <button
+            class="mobile-menu-toggle"
+            id="mobileMenuToggle"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mainNavigation"
+        >
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <nav class="main-navigation" id="mainNavigation">
+
+            <a href="/" class="nav-link">Home</a>
+            <a href="/events" class="nav-link">Explore Events</a>
+            <a href="#how-it-works" class="nav-link">How It Works</a>
+
+            <!-- Mobile: Logged Out -->
+            <div class="mobile-auth-links" id="mobileGuestLinks">
+                <a href="/login.html" class="btn btn-outline">Log In</a>
+                <a href="/register.html" class="btn btn-primary">Get Started</a>
+            </div>
+
+            <!-- Mobile: Logged In -->
+            <div class="mobile-auth-links" id="mobileUserLinks" hidden>
+                <a href="/attendee/dashboard.html" class="btn btn-outline">
+                    My Dashboard
+                </a>
+
+                <button
+                    type="button"
+                    class="btn btn-primary publicLogoutButton"
+                >
+                    Log Out
+                </button>
+            </div>
+
+        </nav>
+
+        <!-- Desktop: Logged Out -->
+        <div class="header-actions" id="desktopGuestLinks">
+            <a href="/login.html" class="btn btn-outline">Log In</a>
+            <a href="/register.html" class="btn btn-primary">Get Started</a>
+        </div>
+
+        <!-- Desktop: Logged In -->
+        <div class="header-actions" id="desktopUserLinks" hidden>
+            <a href="/attendee/dashboard.html" class="btn btn-outline">
+                My Dashboard
+            </a>
+
+            <button
+                type="button"
+                class="btn btn-primary publicLogoutButton"
+            >
+                Log Out
+            </button>
+        </div>
+
+    </div>
+</header>
+
+
+
+
+<!-- PUBLIC LOGOUT CONFIRMATION MODAL -->
+<div
+    class="logout-modal"
+    id="publicLogoutModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="logoutModalTitle"
+    aria-describedby="logoutModalMessage"
+    hidden
+>
+    <div class="logout-modal-backdrop" data-close-logout></div>
+
+    <div class="logout-modal-content">
+
+        <div class="logout-modal-icon">
+            <span>!</span>
+        </div>
+
+        <h2 id="logoutModalTitle">Log Out?</h2>
+
+        <p id="logoutModalMessage">
+            Are you sure you want to log out of your EVENTHUB account?
+        </p>
+
+        <div class="logout-modal-actions">
+
+            <button
+                type="button"
+                class="btn btn-outline"
+                id="cancelPublicLogout"
+            >
+                Cancel
+            </button>
+
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="confirmPublicLogout"
+            >
+                Yes, Log Out
+            </button>
+
+        </div>
+
+    </div>
+</div>
+

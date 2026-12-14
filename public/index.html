@@ -1,0 +1,444 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Discover amazing events, book tickets and experience unforgettable moments with EventHub.">
+    <meta name="theme-color" content="#2457A7">
+
+    <title>EventHub | Discover Experiences</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <script type="module" src="/js/components.js"></script>
+    <script type="module" src="/js/pages/home.js"></script>
+</head>
+
+<body>
+
+    <!-- ==============================
+         PUBLIC HEADER
+    =============================== -->
+<div id="siteHeader"></div>
+
+    <main>
+
+        <!-- ==============================
+             HERO SECTION
+        =============================== -->
+        <section class="hero-section">
+
+            <div class="container hero-container">
+
+                <div class="hero-content">
+
+                    <span class="eyebrow">
+                        <span class="eyebrow-dot"></span>
+                        DISCOVER. CONNECT. EXPERIENCE.
+                    </span>
+
+                    <h1>
+                        Discover Events.
+                        <span>Experience More.</span>
+                    </h1>
+
+                    <p class="hero-description">
+                        Find exciting events, connect with amazing people
+                        and create unforgettable memories. Your next great
+                        experience starts here.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a href="/events" class="btn btn-primary btn-large">
+                            Explore Events
+                            <span aria-hidden="true">→</span>
+                        </a>
+
+                        <a href="#how-it-works" class="btn btn-text">
+                            How it works
+                            <span aria-hidden="true">↗</span>
+                        </a>
+                    </div>
+
+                    <div class="hero-trust">
+                        <span class="trust-icon">✓</span>
+                        <span>Simple booking. Amazing experiences.</span>
+                    </div>
+
+                </div>
+
+                <div class="hero-visual">
+
+                    <div class="hero-image-card">
+
+                        <img
+                            src="/assets/images/home-hero.jpg"
+                            alt="People enjoying a live event experience"
+                            class="hero-image"
+                            fetchpriority="high"
+                        >
+
+                        <div class="floating-card floating-card-top">
+                            <span class="floating-icon">✦</span>
+                            <div>
+                                <strong>Discover more</strong>
+                                <small>Explore exciting experiences</small>
+                            </div>
+                        </div>
+
+                        <div class="floating-card floating-card-bottom">
+                            <span class="floating-icon gold">✓</span>
+                            <div>
+                                <strong>Easy ticket booking</strong>
+                                <small>Your experience, one step away</small>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="hero-decoration hero-decoration-one"></div>
+                    <div class="hero-decoration hero-decoration-two"></div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================
+             EVENT DISCOVERY SECTION
+        =============================== -->
+        <section class="events-section" id="events">
+
+            <div class="container">
+
+                <div class="section-heading">
+
+                    <div>
+                        <span class="section-eyebrow">FIND YOUR NEXT EXPERIENCE</span>
+
+                        <h2>Explore Events</h2>
+
+                        <p>
+                            Discover events happening around you
+                            and find something worth experiencing.
+                        </p>
+                    </div>
+
+                    <a href="/events" class="section-link">
+                        View all events
+                        <span aria-hidden="true">→</span>
+                    </a>
+
+                </div>
+
+
+                <!-- EVENT SEARCH -->
+                <form class="event-search-form" id="eventSearchForm">
+
+                    <div class="search-field search-keyword">
+                        <label for="eventSearch">Search events</label>
+
+                        <div class="input-with-icon">
+                            <span aria-hidden="true">⌕</span>
+
+                            <input
+                                type="search"
+                                id="eventSearch"
+                                name="q"
+                                placeholder="Search by event name or venue..."
+                            >
+                        </div>
+                    </div>
+
+                    <div class="search-field">
+                        <label for="eventCity">Location</label>
+
+                        <div class="input-with-icon">
+                            <span aria-hidden="true">⌖</span>
+
+                            <input
+                                type="text"
+                                id="eventCity"
+                                name="city"
+                                placeholder="Enter city"
+                            >
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary search-button">
+                        Search Events
+                    </button>
+
+                </form>
+
+
+                <!-- EVENT FILTERS -->
+                <div class="event-toolbar">
+
+                    <div class="event-filter-group">
+
+                        <button class="filter-chip active" type="button" data-filter="all">
+                            All Events
+                        </button>
+
+                        <button class="filter-chip" type="button" data-filter="available">
+                            Available Tickets
+                        </button>
+
+                    </div>
+
+                    <div class="event-sort">
+
+                        <label for="eventSort">Sort by:</label>
+
+                        <select id="eventSort" name="sort">
+                            <option value="date">Upcoming</option>
+                            <option value="price">Price</option>
+                            <option value="availability">Availability</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- DYNAMIC EVENT RESULTS -->
+                <div class="events-grid" id="eventsGrid">
+
+                    <div class="event-loading" id="eventsLoading">
+                        <span class="loading-spinner"></span>
+                        <p>Discovering events...</p>
+                    </div>
+
+                </div>
+
+
+                <div class="empty-state" id="eventsEmpty" hidden>
+                    <div class="empty-state-icon">⌕</div>
+
+                    <h3>No events found</h3>
+
+                    <p>
+                        We couldn't find events matching your search.
+                        Try changing your search or filters.
+                    </p>
+
+                    <button type="button" class="btn btn-outline" id="clearEventFilters">
+                        Clear Filters
+                    </button>
+                </div>
+
+
+                <div class="events-footer">
+                    <a href="/events" class="btn btn-outline">
+                        Explore All Events
+                        <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================
+             PROMOTIONAL IMAGE SECTION
+        =============================== -->
+        <section class="promo-section">
+
+            <div class="container">
+
+                <div class="promo-grid">
+
+                    <!-- PROMO CARD ONE -->
+                    <article class="promo-card promo-card-blue">
+
+                        <div class="promo-image">
+                            <img
+                                src="/assets/images/promo-community.jpg"
+                                alt="People connecting and sharing experiences at an event"
+                                loading="lazy"
+                            >
+                        </div>
+
+                        <div class="promo-content">
+                            <span class="promo-eyebrow">CONNECT WITH PEOPLE</span>
+
+                            <h2>More Than Events. It's About Experiences.</h2>
+
+                            <p>
+                                Meet new people, discover shared interests
+                                and create memories that last.
+                            </p>
+
+                            <a href="/events" class="promo-link">
+                                Find Your Experience
+                                <span aria-hidden="true">→</span>
+                            </a>
+                        </div>
+
+                    </article>
+
+
+                    <!-- PROMO CARD TWO -->
+                    <article class="promo-card promo-card-gold">
+
+                        <div class="promo-image">
+                            <img
+                                src="/assets/images/promo-experience.jpg"
+                                alt="An exciting live entertainment experience"
+                                loading="lazy"
+                            >
+                        </div>
+
+                        <div class="promo-content">
+                            <span class="promo-eyebrow">MAKE EVERY MOMENT COUNT</span>
+
+                            <h2>Your Next Unforgettable Moment Starts Here.</h2>
+
+                            <p>
+                                From conferences to entertainment,
+                                find the experiences worth showing up for.
+                            </p>
+
+                            <a href="/events" class="promo-link">
+                                Explore Upcoming Events
+                                <span aria-hidden="true">→</span>
+                            </a>
+                        </div>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================
+             HOW IT WORKS
+        =============================== -->
+        <section class="how-section" id="how-it-works">
+
+            <div class="container">
+
+                <div class="section-heading centered-heading">
+
+                    <span class="section-eyebrow">A SIMPLE WAY TO EXPERIENCE MORE</span>
+
+                    <h2>Your Next Event Is Just Three Steps Away</h2>
+
+                    <p>
+                        Finding and booking your next experience
+                        should be simple. We've made it that way.
+                    </p>
+
+                </div>
+
+
+                <div class="steps-grid">
+
+                    <article class="step-card">
+                        <div class="step-number">01</div>
+                        <div class="step-icon">⌕</div>
+
+                        <h3>Discover</h3>
+
+                        <p>
+                            Browse exciting events and find experiences
+                            that match your interests.
+                        </p>
+                    </article>
+
+
+                    <article class="step-card">
+                        <div class="step-number">02</div>
+                        <div class="step-icon">♧</div>
+
+                        <h3>Book Your Ticket</h3>
+
+                        <p>
+                            Choose your ticket type and complete
+                            your booking with ease.
+                        </p>
+                    </article>
+
+
+                    <article class="step-card">
+                        <div class="step-number">03</div>
+                        <div class="step-icon">✦</div>
+
+                        <h3>Enjoy the Experience</h3>
+
+                        <p>
+                            Get ready, show up and make
+                            unforgettable memories.
+                        </p>
+                    </article>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==============================
+             ORGANISER CTA
+        =============================== -->
+        <section class="organizer-cta-section">
+
+            <div class="container">
+
+                <div class="organizer-cta">
+
+                    <div class="organizer-cta-content">
+
+                        <span class="section-eyebrow">
+                            FOR EVENT ORGANISERS
+                        </span>
+
+                        <h2>Bring Your Event to Life.</h2>
+
+                        <p>
+                            Create your event, manage ticket sales
+                            and connect with your audience.
+                            Your next successful event starts here.
+                        </p>
+
+                        <a href="/login" class="btn btn-gold btn-large">
+                            Get Started as an Organiser
+                            <span aria-hidden="true">→</span>
+                        </a>
+
+                    </div>
+
+                    <div class="organizer-cta-decoration">
+                        <span>EVENT</span>
+                        <span>HUB</span>
+                        <div class="cta-decoration-circle"></div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ==============================
+         FOOTER
+    =============================== -->
+    <div id="siteFooter"></div>
+
+<script type="module" src="/js/components.js"></script>
+
+</body>
+</html>

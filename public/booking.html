@@ -1,0 +1,213 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Review your event tickets and complete your EventHub booking."
+    >
+
+    <title>Complete Your Booking | EventHub</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+
+    <!-- Shared Header -->
+    <div id="siteHeader"></div>
+
+    <main class="booking-page">
+
+        <!-- Page Heading -->
+        <section class="booking-page-header">
+            <div class="container">
+                <a href="/events.html" class="back-link">
+                    &larr; Back to Events
+                </a>
+
+                <h1>Complete Your Booking</h1>
+
+                <p>
+                    Review your ticket selection and confirm your booking.
+                </p>
+            </div>
+        </section>
+
+        <!-- Loading State -->
+        <section id="bookingLoading" class="events-loading">
+            <div class="loading-spinner"></div>
+            <p>Preparing your booking...</p>
+        </section>
+
+        <!-- Error State -->
+        <section id="bookingError" class="events-error" hidden>
+            <div class="container">
+                <h2>Unable to prepare your booking</h2>
+
+                <p id="bookingErrorMessage">
+                    Something went wrong.
+                </p>
+
+                <a href="/events.html" class="btn btn-primary">
+                    Explore Events
+                </a>
+            </div>
+        </section>
+
+        <!-- Booking Content -->
+        <section id="bookingContent" class="booking-content" hidden>
+            <div class="container">
+
+                <div class="booking-layout">
+
+                    <!-- Booking Form -->
+                    <div class="booking-form-panel">
+
+                        <div class="booking-section-heading">
+                            <h2>Your Ticket Selection</h2>
+                            <p>
+                                Confirm the ticket type and quantity below.
+                            </p>
+                        </div>
+
+                        <div id="selectedTicket" class="selected-ticket">
+                            <!-- Selected ticket details loaded here -->
+                        </div>
+
+                        <!-- Ticket Quantity -->
+                        <div class="booking-quantity-section">
+
+                            <label for="ticketQuantity">
+                                Number of Tickets
+                            </label>
+
+                            <div class="quantity-control">
+                                <button
+                                    type="button"
+                                    id="decreaseQuantity"
+                                    aria-label="Decrease ticket quantity"
+                                >
+                                    &minus;
+                                </button>
+
+                                <input
+                                    type="number"
+                                    id="ticketQuantity"
+                                    value="1"
+                                    min="1"
+                                    max="10"
+                                    readonly
+                                >
+
+                                <button
+                                    type="button"
+                                    id="increaseQuantity"
+                                    aria-label="Increase ticket quantity"
+                                >
+                                    &plus;
+                                </button>
+                            </div>
+
+                            <small id="quantityAvailability">
+                                Maximum of 10 tickets per booking.
+                            </small>
+
+                        </div>
+
+                        <!-- Attendee Information -->
+                        <div class="booking-attendee-section">
+
+                            <div class="booking-section-heading">
+                                <h2>Attendee Information</h2>
+                                <p>
+                                    Your booking will be associated with your account.
+                                </p>
+                            </div>
+
+                            <div id="attendeeInformation">
+                                <div class="attendee-login-notice">
+                                    <p>
+                                        Please sign in to continue with your booking.
+                                    </p>
+
+                                    <a
+                                        href="/login.html"
+                                        class="btn btn-outline"
+                                    >
+                                        Sign In
+                                    </a>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Booking Summary -->
+                    <aside class="booking-summary-panel">
+
+                        <h2>Booking Summary</h2>
+
+                        <div id="bookingEventSummary">
+                            <!-- Event summary loaded here -->
+                        </div>
+
+                        <div class="booking-summary-divider"></div>
+
+                        <div class="booking-summary-row">
+                            <span>Ticket Price</span>
+                            <strong id="summaryTicketPrice">₦0</strong>
+                        </div>
+
+                        <div class="booking-summary-row">
+                            <span>Quantity</span>
+                            <strong id="summaryQuantity">1</strong>
+                        </div>
+
+                        <div class="booking-summary-divider"></div>
+
+                        <div class="booking-summary-total">
+                            <span>Total</span>
+                            <strong id="bookingTotal">₦0</strong>
+                        </div>
+
+                        <div
+                            id="bookingNotice"
+                            class="booking-notice"
+                            aria-live="polite"
+                        ></div>
+
+                        <button
+                            type="button"
+                            id="confirmBooking"
+                            class="btn btn-primary btn-block"
+                            disabled
+                        >
+                            Continue to Confirmation
+                        </button>
+
+                        <p class="booking-security-note">
+                            Your booking will be processed securely.
+                        </p>
+
+                    </aside>
+
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Shared Footer -->
+    <div id="siteFooter"></div>
+
+    <script type="module" src="/js/components.js"></script>
+    <script type="module" src="/js/pages/booking.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Your EventHub booking confirmation and ticket details."
+    >
+
+    <title>Booking Confirmation | EventHub</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+
+    <!-- Shared Header -->
+    <div id="siteHeader"></div>
+
+
+    <main class="booking-confirmation-page">
+
+        <div class="container">
+
+            <!-- Loading State -->
+            <section
+                id="bookingConfirmationLoading"
+                class="events-loading"
+            >
+                <div class="loading-spinner"></div>
+                <p>Retrieving your booking details...</p>
+            </section>
+
+
+            <!-- Error State -->
+            <section
+                id="bookingConfirmationError"
+                class="events-error"
+                hidden
+            >
+                <h2>Unable to Retrieve Booking</h2>
+
+                <p id="bookingConfirmationErrorMessage">
+                    We could not retrieve your booking details.
+                </p>
+
+                <a href="/events.html" class="btn btn-primary">
+                    Explore Events
+                </a>
+            </section>
+
+
+            <!-- Confirmation Content -->
+            <section
+                id="bookingConfirmationContent"
+                class="booking-confirmation-content"
+                hidden
+            >
+
+                <!-- Success Header -->
+                <div class="confirmation-success-header">
+
+                    <div class="confirmation-success-icon">
+                        <span>&#10003;</span>
+                    </div>
+
+                    <h1>Booking Confirmed!</h1>
+
+                    <p>
+                        Thank you for booking with EventHub.
+                        Your booking details are displayed below.
+                    </p>
+
+                    <div
+                        id="bookingStatus"
+                        class="confirmation-status"
+                    >
+                        Booking Status
+                    </div>
+
+                </div>
+
+
+                <!-- Booking Details Card -->
+                <div class="confirmation-card">
+
+                    <div class="confirmation-card-header">
+                        <div>
+                            <h2>Booking Details</h2>
+                            <p>Your booking reference</p>
+                        </div>
+
+                        <div class="confirmation-reference">
+                            <span id="bookingReference">---</span>
+                        </div>
+                    </div>
+
+
+                    <!-- Event Information -->
+                    <div class="confirmation-event-section">
+
+                        <h3>Event Information</h3>
+
+                        <h2 id="confirmationEventTitle">
+                            Event Title
+                        </h2>
+
+                        <div class="confirmation-event-details">
+
+                            <div class="confirmation-detail-item">
+                                <span class="confirmation-detail-label">
+                                    Date
+                                </span>
+
+                                <strong id="confirmationEventDate">
+                                    ---
+                                </strong>
+                            </div>
+
+                            <div class="confirmation-detail-item">
+                                <span class="confirmation-detail-label">
+                                    Time
+                                </span>
+
+                                <strong id="confirmationEventTime">
+                                    ---
+                                </strong>
+                            </div>
+
+                            <div class="confirmation-detail-item">
+                                <span class="confirmation-detail-label">
+                                    Location
+                                </span>
+
+                                <strong id="confirmationEventLocation">
+                                    ---
+                                </strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Ticket Information -->
+                    <div class="confirmation-ticket-section">
+
+                        <h3>Ticket Information</h3>
+
+                        <div class="confirmation-detail-item">
+                            <span class="confirmation-detail-label">
+                                Ticket Type
+                            </span>
+
+                            <strong id="confirmationTicketName">
+                                ---
+                            </strong>
+                        </div>
+
+                        <div class="confirmation-detail-item">
+                            <span class="confirmation-detail-label">
+                                Number of Tickets
+                            </span>
+
+                            <strong id="confirmationQuantity">
+                                ---
+                            </strong>
+                        </div>
+
+                    </div>
+
+
+                    <!-- Payment Information -->
+                    <div class="confirmation-payment-section">
+
+                        <h3>Payment Information</h3>
+
+                        <div class="confirmation-detail-item">
+                            <span class="confirmation-detail-label">
+                                Payment Status
+                            </span>
+
+                            <strong id="confirmationPaymentStatus">
+                                ---
+                            </strong>
+                        </div>
+
+                        <div class="confirmation-detail-item">
+                            <span class="confirmation-detail-label">
+                                Total Amount
+                            </span>
+
+                            <strong
+                                id="confirmationTotal"
+                                class="confirmation-total"
+                            >
+                                ---
+                            </strong>
+                        </div>
+
+                        <div class="confirmation-detail-item">
+                            <span class="confirmation-detail-label">
+                                Booking Date
+                            </span>
+
+                            <strong id="confirmationCreatedAt">
+                                ---
+                            </strong>
+                        </div>
+
+                    </div>
+
+
+                    <!-- Notice -->
+                    <div class="confirmation-notice">
+                        <strong>Important Information</strong>
+
+                        <p id="confirmationNotice">
+                            Keep your booking reference safe.
+                            You may need it when accessing your ticket.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <!-- Page Actions -->
+                <div class="confirmation-actions">
+
+                    <a
+                        href="/attendee/dashboard.html"
+                        class="btn btn-primary"
+                    >
+                        Go to My Dashboard
+                    </a>
+
+                    <a
+                        href="/events.html"
+                        class="btn btn-outline"
+                    >
+                        Explore More Events
+                    </a>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+
+    <!-- Shared Footer -->
+    <div id="siteFooter"></div>
+
+
+    <!-- JavaScript -->
+    <script type="module" src="/js/components.js"></script>
+
+    <script
+        type="module"
+        src="/js/pages/booking-confirmation.js"
+    ></script>
+
+</body>
+</html>

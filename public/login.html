@@ -1,0 +1,231 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Log in to your EventHub account to manage your bookings and tickets."
+    >
+
+    <title>Log In | EventHub</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+
+    <!-- Shared Header -->
+    <div id="siteHeader"></div>
+
+
+    <main class="auth-page">
+
+        <div class="container">
+
+            <div class="auth-layout">
+
+                <!-- Login Introduction -->
+                <section class="auth-intro">
+
+                    <span class="auth-eyebrow">
+                        WELCOME BACK
+                    </span>
+
+                    <h1>
+                        Your next experience
+                        <span>starts here.</span>
+                    </h1>
+
+                    <p>
+                        Log in to your EventHub account to explore events,
+                        manage your bookings and access your tickets
+                        whenever you need them.
+                    </p>
+
+                    <div class="auth-benefits">
+
+                        <div class="auth-benefit">
+                            <span class="auth-benefit-icon">&#10003;</span>
+                            <span>View your registered events</span>
+                        </div>
+
+                        <div class="auth-benefit">
+                            <span class="auth-benefit-icon">&#10003;</span>
+                            <span>Manage your bookings and tickets</span>
+                        </div>
+
+                        <div class="auth-benefit">
+                            <span class="auth-benefit-icon">&#10003;</span>
+                            <span>Stay updated on upcoming events</span>
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- Login Form -->
+                <section class="auth-form-section">
+
+                    <div class="auth-form-header">
+
+                        <h2>Welcome Back</h2>
+
+                        <p>
+                            Enter your account details to continue.
+                        </p>
+
+                    </div>
+
+
+                    <form id="loginForm" novalidate>
+
+                        <!-- Email -->
+                        <div class="form-group">
+
+                            <label for="loginEmail">
+                                Email Address
+                            </label>
+
+                            <input
+                                type="email"
+                                id="loginEmail"
+                                name="email"
+                                placeholder="Enter your email address"
+                                autocomplete="email"
+                                required
+                            >
+
+                            <small
+                                class="form-error"
+                                id="emailError"
+                            ></small>
+
+                        </div>
+
+
+                        <!-- Password -->
+                        <div class="form-group">
+
+                            <div class="auth-password-label">
+
+                                <label for="loginPassword">
+                                    Password
+                                </label>
+
+                                <a href="/forgot-password.html">
+                                    Forgot Password?
+                                </a>
+
+                            </div>
+
+                            <div class="auth-password-wrapper">
+
+                                <input
+                                    type="password"
+                                    id="loginPassword"
+                                    name="password"
+                                    placeholder="Enter your password"
+                                    autocomplete="current-password"
+                                    required
+                                >
+
+                                <button
+                                    type="button"
+                                    class="toggle-password"
+                                    data-password-target="loginPassword"
+                                    aria-label="Show password"
+                                >
+                                    Show
+                                </button>
+
+                            </div>
+
+                            <small
+                                class="form-error"
+                                id="passwordError"
+                            ></small>
+
+                        </div>
+
+
+                        <!-- Remember Me -->
+                        <div class="auth-remember">
+
+                            <label for="rememberMe">
+
+                                <input
+                                    type="checkbox"
+                                    id="rememberMe"
+                                    name="rememberMe"
+                                >
+
+                                <span>Remember me</span>
+
+                            </label>
+
+                        </div>
+
+
+                        <!-- Form Message -->
+                        <div
+                            id="loginMessage"
+                            class="auth-message"
+                            role="alert"
+                            hidden
+                        ></div>
+
+
+                        <!-- Submit -->
+                        <button
+                            type="submit"
+                            id="loginButton"
+                            class="btn btn-primary btn-block auth-submit-button"
+                        >
+                            Log In
+                        </button>
+
+
+                        <!-- Registration Link -->
+                        <div class="auth-form-footer">
+
+                            <p>
+                                Don't have an account?
+
+                                <a href="/register.html">
+                                    Create an Account
+                                </a>
+                            </p>
+
+                        </div>
+
+                    </form>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- Shared Footer -->
+    <div id="siteFooter"></div>
+
+
+    <!-- JavaScript -->
+    <script type="module" src="/js/components.js"></script>
+
+    <script
+        type="module"
+        src="/js/pages/login.js"
+    ></script>
+
+</body>
+
+</html>
